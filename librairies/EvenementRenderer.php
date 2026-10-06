@@ -27,6 +27,9 @@ use Ladecadanse\Utils\WebLink;
  */
 class EvenementRenderer
 {
+    /** Largeur des vignettes des listes compactes : derniers ajoutés, tableaux de lieu et d'organisateur. */
+    public const int SMALL_FIGURE_WIDTH = 60;
+
     /**
      * Plafond de charge utile de la description d'une carte d'événement.
      * La hauteur du bloc, elle, est plafonnée par le line-clamp de global.css.
@@ -614,7 +617,7 @@ class EvenementRenderer
             ?>
             <div class="dernier_evenement">
 
-                <figure class="flyer"><?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $titre, 60) ?></figure>
+                <figure class="flyer"><?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $titre, self::SMALL_FIGURE_WIDTH) ?></figure>
 
                 <div class="texte">
                     <h3><a href="/event/evenement.php?idE=<?= $idE ?>" title="<?= sanitizeForHtml($titre . ' (' . Evenement::categoryLabel($tab_even['e_genre'] ?? null) . ')') ?>"><?= self::titreSelonStatutHtml($titreCourt, $tab_even['e_statut']) ?><?= $titreCourt !== $titre ? '…' : '' ?></a></h3>
@@ -962,7 +965,7 @@ class EvenementRenderer
                 ?></span>
             </td>
             <td class="flyer photo">
-                <?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $tab_even['e_titre'], 60) ?>
+                <?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $tab_even['e_titre'], self::SMALL_FIGURE_WIDTH) ?>
             </td>
             <td>
                 <a class="url" href="/event/evenement.php?idE=<?= (int)$tab_even['e_idEvenement']?>">
