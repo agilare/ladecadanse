@@ -1,7 +1,7 @@
 <?php
 /**
- * Supprime ou dépublie un événement, à la demande des liens « Supprimer » et « Dépublier »
- * (Events dans web/js/global.js).
+ * Supprime, dépublie ou change de catégorie un événement, à la demande des liens
+ * « Supprimer » et « Dépublier » et du menu « Catégorie » (Events dans web/js/global.js).
  *
  * POST seulement, avec le jeton CSRF de la session, que ces liens portent dans data-token.
  * En GET, un simple lien ou une redirection depuis un site tiers suffirait à déclencher
@@ -13,11 +13,16 @@
 require_once("../../app/bootstrap.php");
 
 use Ladecadanse\Evenement;
+use Ladecadanse\EvenementRenderer;
+use Ladecadanse\EventCategory;
 use Ladecadanse\HtmlShrink;
 use Ladecadanse\Lieu;
+use Ladecadanse\Personne;
 use Ladecadanse\Security\SecurityToken;
 use Ladecadanse\UserLevel;
+use Ladecadanse\Utils\AuteurNotifier;
 use Ladecadanse\Utils\DateHelper;
+use Ladecadanse\Utils\Mailing;
 use Ladecadanse\Utils\QueryParamValidator;
 use Ladecadanse\Utils\Text;
 use Ladecadanse\Utils\WebLink;
@@ -145,6 +150,88 @@ if ($post['action'] == 'delete' && !empty($post['id']))
         header('HTTP/1.1 403 Forbidden');
         echo 0;
     }
+}
+
+// Menu « Catégorie » (EvenementRenderer::recategorizeMenuHtml()) : déplace l'événement et,
+// sur demande, en avertit l'auteur — le raccourci du passage par le formulaire d'édition,
+// réservé comme son fieldset « E-mail à l'auteur » aux administrateurs.
+if ($post['action'] == 'recategorize' && !empty($post['id']))
+{
+    if ($_SESSION['Sgroupe'] > UserLevel::ADMIN)
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 403 Forbidden");
+        die();
+    }
+
+    $stmt = $connectorPdo->prepare("SELECT titre, genre, dateEvenement, dateAjout, idPersonne, user_email FROM evenement WHERE idEvenement = ?");
+    $stmt->execute([(int) $post['id']]);
+    $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (empty($event))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 404 Not Found");
+        die();
+    }
+
+    // La liste du formulaire d'édition, pas EventCategory::ALL : une catégorie en préversion
+    // ne se poste pas plus ici que là-bas. 422 et non 400, que le script lit comme un jeton refusé.
+    $category = (string) ($_POST['category'] ?? '');
+    if (!array_key_exists($category, EventCategory::selectableForEdit($event['genre'], EventCategory::isEnabled())))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 422 Unprocessable Entity");
+        die();
+    }
+
+    $label = EvenementRenderer::categoryDisplayLabel($category);
+    $notified = false;
+
+    // même catégorie (page périmée) : ni écriture ni mail
+    if ($category !== (string) $event['genre'])
+    {
+        $stmt = $connectorPdo->prepare("UPDATE evenement SET genre = ? WHERE idEvenement = ?");
+        $stmt->execute([$category, (int) $post['id']]);
+
+        // les messages flash sont rendus sans échappement : le libellé est échappé ici
+        $flash_msg = "L'événement a été déplacé dans la catégorie « " . sanitizeForHtml($label) . " ».";
+
+        if (!empty($_POST['notify']))
+        {
+            $recipient = Personne::resolveNotifiableAuthor((int) $event['idPersonne'], $event['user_email']);
+
+            if ($recipient === null)
+            {
+                $flash_msg .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
+            }
+            else
+            {
+                $motif = 'categorie_deplacee';
+                $notified = (new AuteurNotifier($tplEngine, new Mailing()))->notify(
+                    $recipient['email'],
+                    $recipient['name'],
+                    $event['titre'],
+                    $event['dateEvenement'],
+                    $event['dateAjout'] ?? '',
+                    $site_full_url . "event/evenement.php?idE=" . (int) $post['id'],
+                    $_SESSION['Semail'] ?? EMAIL_ADMIN,
+                    $_SESSION['user'] ?? '',
+                    [$motif],
+                    '',
+                    // le motif du catalogue, complété de la catégorie d'arrivée
+                    [$motif => $glo_motifs_notification_auteur[$motif] . ' : ' . $label]
+                );
+
+                $flash_msg .= $notified ? " Un message a été envoyé à l'auteur." : " L'envoi du message à l'auteur a échoué.";
+            }
+        }
+
+        $_SESSION['evenement-edit_flash_msg'] = $flash_msg;
+
+        $logger->info('[evenement-recategorize]', ['idE' => (int) $post['id'], 'de' => $event['genre'], 'vers' => $category, 'notified' => (int) $notified, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['category' => $category, 'label' => $label, 'notified' => $notified]);
+    die();
 }
 
 if ($post['action'] == 'unpublish' && !empty($post['id']))

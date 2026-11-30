@@ -86,6 +86,34 @@ class Personne
 
 
     /**
+     * Le destinataire d'une notification de modération sur un événement, ou null s'il n'y
+     * a personne à prévenir.
+     *
+     * Même règle que le fieldset « E-mail à l'auteur » de event/edit.php : l'auteur
+     * enregistré s'il est contributeur (pas un membre de l'équipe, qui n'a pas à être
+     * notifié de ses propres corrections), sinon l'adresse laissée par le formulaire public.
+     *
+     * @return array{email: string, name: string}|null
+     */
+    public static function resolveNotifiableAuthor(?int $idPersonne, ?string $submitterEmail): ?array
+    {
+        if (!empty($idPersonne))
+        {
+            $author = self::getPersonneById($idPersonne);
+
+            if ($author === null || empty($author['email']) || (int) $author['groupe'] < UserLevel::AUTHOR)
+            {
+                return null;
+            }
+
+            return ['email' => (string) $author['email'], 'name' => (string) $author['pseudo']];
+        }
+
+        return empty($submitterEmail) ? null : ['email' => $submitterEmail, 'name' => ''];
+    }
+
+
+    /**
      * Nom sous lequel désigner un compte là où seuls son titulaire et les administrateurs
      * lisent : son nom d'utilisateur, ou à défaut son adresse, qui est alors son seul
      * identifiant.

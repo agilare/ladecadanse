@@ -165,6 +165,50 @@ class EvenementRenderer
     }
 
     /**
+     * Libellé d'une catégorie tel que la fiche événement l'affiche, replis de préversion compris.
+     */
+    public static function categoryDisplayLabel(string $category): string
+    {
+        global $translator;
+
+        return $translator->get('event-category-' . EventCategory::visible($category, EventCategory::isEnabled()));
+    }
+
+    /**
+     * Menu « Catégorie » : un clic sur une catégorie y déplace l'événement et, si la case
+     * est cochée, en avertit l'auteur. Traité par Events.init() dans web/js/global.js, puis
+     * par l'action `recategorize` de event/actions.php, qui revérifie les droits.
+     *
+     * Réutilise le popover du menu « Ajouter à un agenda » (positionnement et repli sans
+     * Popover API compris), d'où les classes calendar-export-*.
+     *
+     * @param string|null $storedCategory la valeur lue en base : elle décide de la liste proposée
+     */
+    public static function recategorizeMenuHtml(int $idEvenement, ?string $storedCategory): string
+    {
+        $menuId = 'event-recategorize-menu-' . $idEvenement;
+
+        $items = '';
+        foreach (array_keys(EventCategory::selectableForEdit($storedCategory, EventCategory::isEnabled())) as $category)
+        {
+            $category = (string) $category;
+            $current = $category === (string) $storedCategory ? ' disabled aria-current="true"' : '';
+
+            $items .= '<li><button type="button" class="btn_event_recategorize" data-category="' . sanitizeForHtml($category) . '"' . $current . '>'
+                . sanitizeForHtml(self::categoryDisplayLabel($category)) . '</button></li>';
+        }
+
+        return '<li class="calendar-export-wrapper">'
+            . '<button type="button" class="calendar-export-trigger" popovertarget="' . $menuId . '" title="Changer la catégorie de cet événement">'
+            . '<i class="fa fa-tag fa-lg" aria-hidden="true"></i>&nbsp;Catégorie&nbsp;<i class="fa fa-caret-down" aria-hidden="true"></i></button>'
+            . '<ul id="' . $menuId . '" class="calendar-export-menu event-recategorize-menu" popover'
+            . ' data-id="' . $idEvenement . '" data-token="' . SecurityToken::getToken() . '">'
+            . $items
+            . '<li class="event-recategorize-menu__notify"><label><input type="checkbox" class="js-event-recategorize-notify" checked> Notifier l\'auteur par e-mail</label></li>'
+            . '</ul></li>';
+    }
+
+    /**
      * Colonne « par » des listes d'administration : le lien vers la fiche de l'auteur.
      *
      * Un événement peut n'avoir aucun auteur — le formulaire public accepte les propositions

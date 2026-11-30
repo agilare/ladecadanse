@@ -47,7 +47,8 @@ export const AppGlobal =
                 {
                     const rect = trigger.getBoundingClientRect();
                     menu.style.top = (rect.bottom + 4) + 'px';
-                    menu.style.left = rect.left + 'px';
+                    // un déclencheur proche du bord droit ferait sortir le menu de l'écran
+                    menu.style.left = Math.max(8, Math.min(rect.left, document.documentElement.clientWidth - menu.offsetWidth - 8)) + 'px';
                 }
 
                 // e.newState may be absent in early Safari; fall back to :popover-open check.
@@ -953,7 +954,7 @@ const TimeEstimate = {
     }
 };
 
-const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication' };
+const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication', recategorize: 'modification de la catégorie' };
 
 /**
  * used in pages evenement-agenda, index, lieu, organisateur
@@ -1011,6 +1012,40 @@ export const Events = {
                 .catch(error => alert(`Erreur : ${error.message}`));
         });
 
+        // Menu « Catégorie » : le clic sur une catégorie vaut validation. Le serveur dépose
+        // le message de confirmation en session, la page rechargée l'affiche.
+        $content.on('click', '.btn_event_recategorize', function requestEventRecategorize()
+        {
+            const btn = this;
+            const menu = btn.closest('.event-recategorize-menu');
+
+            // un second clic pendant l'aller-retour n'envoie pas un second mail
+            if (menu.classList.contains('event-recategorize-menu--busy'))
+            {
+                return;
+            }
+
+            // L'envoi du mail fait attendre la réponse plusieurs secondes : la catégorie
+            // cliquée tourne et le reste du menu s'estompe, jusqu'au rechargement de la page.
+            menu.classList.add('event-recategorize-menu--busy');
+            menu.setAttribute('aria-busy', 'true');
+            btn.classList.add('btn_event_recategorize--pending');
+            btn.insertAdjacentHTML('beforeend', ' <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>');
+
+            const notify = menu.querySelector('.js-event-recategorize-notify').checked;
+
+            Events.requestAction('recategorize', menu.dataset.id, menu.dataset.token, { category: btn.dataset.category, notify: notify ? '1' : '' })
+                .then(() => window.location.reload())
+                .catch(function recategorizeFailed(error)
+                {
+                    menu.classList.remove('event-recategorize-menu--busy');
+                    menu.removeAttribute('aria-busy');
+                    btn.classList.remove('btn_event_recategorize--pending');
+                    btn.querySelector('.fa-spinner')?.remove();
+                    alert(`Erreur : ${error.message}`);
+                });
+        });
+
         $content.on('click', '#js-event-delete-btn', function confirmEventDel()
         {
             return confirm('Voulez-vous vraiment supprimer cet événement ?');
@@ -1021,16 +1056,17 @@ export const Events = {
      * Demande l'action à event/actions.php, qui n'accepte que POST avec le jeton CSRF de la
      * session : les liens le portent dans data-token. Tout part dans le corps, rien dans l'url.
      *
-     * @param {string} action 'delete' ou 'unpublish'
+     * @param {string} action 'delete', 'unpublish' ou 'recategorize'
      * @param {number} eventId
      * @param {string|undefined} token absent d'une page rendue avant que les liens le portent
+     * @param {Object<string, string>} extraFields champs propres à l'action
      * @returns {Promise<Response>} rejetée, avec un message à montrer, si le serveur refuse
      */
-    requestAction : function requestEventAction(action, eventId, token)
+    requestAction : function requestEventAction(action, eventId, token, extraFields = {})
     {
         return fetch('/event/actions.php', {
             method: 'POST',
-            body: new URLSearchParams({ action: action, id: eventId, token: token ?? '' })
+            body: new URLSearchParams({ action: action, id: eventId, token: token ?? '', ...extraFields })
         })
             .then(function checkEventActionResponse(response)
             {

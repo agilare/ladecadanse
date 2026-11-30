@@ -611,6 +611,12 @@ td.lieu_actions_evenement .calendar-export-trigger
     padding: 0.6em 1em;
 }
 
+/* un clic y vaut validation, mail à l'auteur compris : des cibles assez hautes pour le doigt */
+.calendar-export-wrapper ul.event-recategorize-menu li button
+{
+    padding: 1em 1.2em;
+}
+
 a.url, #evenement #pratique .lien_ext
 {
     word-wrap: break-word;

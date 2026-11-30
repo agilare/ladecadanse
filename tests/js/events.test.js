@@ -58,6 +58,13 @@ describe('Events.requestAction', function ()
         expect(sentRequest().fields).toEqual({ action: 'delete', id: '7', token: 'a1b2c3' });
     });
 
+    it('joint au corps les champs propres à l’action', async function ()
+    {
+        await Events.requestAction('recategorize', 7, 'a1b2c3', { category: 'cinéma', notify: '1' });
+
+        expect(sentRequest().fields).toEqual({ action: 'recategorize', id: '7', token: 'a1b2c3', category: 'cinéma', notify: '1' });
+    });
+
     it('envoie un jeton vide, et non « undefined », depuis un lien qui n’en porte pas', async function ()
     {
         await Events.requestAction('delete', 7, undefined);

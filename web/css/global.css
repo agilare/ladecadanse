@@ -1727,6 +1727,53 @@ ul.menu_action
     background: #f0f0f0;
 }
 
+/* Menu « Catégorie » de la modération : même popover, des boutons au lieu de liens */
+.calendar-export-wrapper ul.event-recategorize-menu li button
+{
+    display: block;
+    width: 100%;
+    padding: 0.8em 1.2em;
+    background: none;
+    border: none;
+    font: inherit;
+    color: #1569C7;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.calendar-export-wrapper ul.event-recategorize-menu li button:hover:not(:disabled)
+{
+    background: #f0f0f0;
+}
+
+/* la catégorie actuelle */
+.calendar-export-wrapper ul.event-recategorize-menu li button:disabled
+{
+    color: #555;
+    font-weight: bold;
+    cursor: default;
+}
+
+/* requête en cours : seule la catégorie cliquée reste lisible, avec son indicateur */
+.calendar-export-wrapper ul.event-recategorize-menu--busy li
+{
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.calendar-export-wrapper ul.event-recategorize-menu--busy li:has(.btn_event_recategorize--pending)
+{
+    opacity: 1;
+}
+
+.calendar-export-wrapper ul.event-recategorize-menu li.event-recategorize-menu__notify
+{
+    padding: 0.8em 1.2em;
+    border-top: 1px solid #ddd;
+    white-space: nowrap;
+}
+
 /* Favorites */
 a.favorite-btn
 {

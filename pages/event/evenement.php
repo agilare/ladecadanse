@@ -224,6 +224,9 @@ include("../_header.inc.php");
                     <?php if ($canEditEvenement) : ?>
                         <li><a href="/event/edit.php?action=editer&amp;idE=<?= (int) $get['idE'] ?>"><?= $iconeEditer ?>&nbsp;Modifier</a></li>
                     <?php endif; ?>
+                    <?php if (isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::ADMIN) : ?>
+                        <?= EvenementRenderer::recategorizeMenuHtml((int) $get['idE'], $tab_even['e_genre']) ?>
+                    <?php endif; ?>
                     <?php if ($tab_even['e_statut'] != 'inactif' && isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::SUPERADMIN) : ?>
                         <li><?= EvenementRenderer::unpublishLinkHtml((int) $get['idE'], $icone['depublier'] . '&nbsp;Dépublier', EvenementRenderer::UNPUBLISH_THEN_RELOAD) ?></li>
                     <?php endif; ?>

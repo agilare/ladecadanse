@@ -187,6 +187,33 @@ final class EvenementRendererTest extends Unit
     }
 
     /**
+     * Le menu « Catégorie » propose les catégories ouvertes à la saisie, désactive celle de
+     * l'événement et porte ce qu'event/actions.php exige : l'identifiant et le jeton.
+     */
+    public function testRecategorizeMenuHtmlDesactiveLaCategorieActuelle(): void
+    {
+        $translatorBefore = $GLOBALS['translator'] ?? null;
+        $GLOBALS['translator'] = new \Ladecadanse\Translator(dirname(__DIR__, 2) . '/resources/messages.yml');
+        unset($_SESSION['token']);
+
+        try
+        {
+            $html = EvenementRenderer::recategorizeMenuHtml(42, 'cinéma');
+
+            $this->assertStringContainsString('data-id="42" data-token="' . $_SESSION['token'] . '"', $html);
+            $this->assertStringContainsString('data-category="cinéma" disabled aria-current="true">Ciné<', $html);
+            $this->assertStringContainsString('data-category="expos">Expos<', $html);
+            $this->assertSame(1, substr_count($html, ' disabled'));
+            $this->assertStringContainsString('type="checkbox" class="js-event-recategorize-notify" checked', $html);
+        }
+        finally
+        {
+            $GLOBALS['translator'] = $translatorBefore;
+            unset($_SESSION['token']);
+        }
+    }
+
+    /**
      * mainFigureHtml() ne demande à son environnement que l'URL des fichiers : le préfixe
      * d'URL de l'entité et le versionneur d'assets, tous deux posés au bootstrap en
      * production.
