@@ -954,7 +954,7 @@ const TimeEstimate = {
     }
 };
 
-const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication', recategorize: 'modification de la catégorie' };
+const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication', accept: 'acceptation', recategorize: 'modification de la catégorie' };
 
 /**
  * used in pages evenement-agenda, index, lieu, organisateur
@@ -1012,6 +1012,32 @@ export const Events = {
                 .catch(error => alert(`Erreur : ${error.message}`));
         });
 
+        // Lien « Accepter » d'un événement proposé : le serveur le publie et dépose le message
+        // de confirmation en session, la page rechargée l'affiche avec le nouveau statut.
+        $content.on('click', '.btn_event_accept', function requestEventAccept(e)
+        {
+            e.preventDefault();
+            const btn = this;
+
+            // l'envoi du mail fait attendre la réponse : un second clic n'en envoie pas un second
+            if (btn.getAttribute('aria-busy') === 'true')
+            {
+                return;
+            }
+
+            btn.setAttribute('aria-busy', 'true');
+            btn.insertAdjacentHTML('beforeend', ' <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>');
+
+            Events.requestAction('accept', btn.dataset.id, btn.dataset.token)
+                .then(() => window.location.reload())
+                .catch(function acceptFailed(error)
+                {
+                    btn.removeAttribute('aria-busy');
+                    btn.querySelector('.fa-spinner')?.remove();
+                    alert(`Erreur : ${error.message}`);
+                });
+        });
+
         // Menu « Catégorie » : le clic sur une catégorie vaut validation. Le serveur dépose
         // le message de confirmation en session, la page rechargée l'affiche.
         $content.on('click', '.btn_event_recategorize', function requestEventRecategorize()
@@ -1056,7 +1082,7 @@ export const Events = {
      * Demande l'action à event/actions.php, qui n'accepte que POST avec le jeton CSRF de la
      * session : les liens le portent dans data-token. Tout part dans le corps, rien dans l'url.
      *
-     * @param {string} action 'delete', 'unpublish' ou 'recategorize'
+     * @param {string} action 'delete', 'unpublish', 'accept' ou 'recategorize'
      * @param {number} eventId
      * @param {string|undefined} token absent d'une page rendue avant que les liens le portent
      * @param {Object<string, string>} extraFields champs propres à l'action

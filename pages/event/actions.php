@@ -1,7 +1,8 @@
 <?php
 /**
- * Supprime, dépublie ou change de catégorie un événement, à la demande des liens
- * « Supprimer » et « Dépublier » et du menu « Catégorie » (Events dans web/js/global.js).
+ * Supprime, dépublie, accepte ou change de catégorie un événement, à la demande des liens
+ * « Supprimer », « Dépublier » et « Accepter » et du menu « Catégorie » (Events dans
+ * web/js/global.js).
  *
  * POST seulement, avec le jeton CSRF de la session, que ces liens portent dans data-token.
  * En GET, un simple lien ou une redirection depuis un site tiers suffirait à déclencher
@@ -231,6 +232,66 @@ if ($post['action'] == 'recategorize' && !empty($post['id']))
 
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['category' => $category, 'label' => $label, 'notified' => $notified]);
+    die();
+}
+
+// Lien « Accepter » (EvenementRenderer::acceptLinkHtml()), à la suite du label PROPOSÉ de la
+// fiche : publie l'événement proposé et le confirme à la personne qui l'a proposé, comme le
+// fait event/edit.php quand le statut y passe de « proposé » à « publié ». Réservé aux
+// éditeurs, seuls à qui ce formulaire offre le statut « proposé ».
+if ($post['action'] == 'accept' && !empty($post['id']))
+{
+    if (!$authorization->isPersonneEditor($_SESSION))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 403 Forbidden");
+        die();
+    }
+
+    $stmt = $connectorPdo->prepare("SELECT titre, statut, user_email FROM evenement WHERE idEvenement = ?");
+    $stmt->execute([(int) $post['id']]);
+    $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (empty($event))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 404 Not Found");
+        die();
+    }
+
+    // La condition sur le statut rend l'acceptation atomique : de deux clics concurrents, ou
+    // d'un clic sur une page périmée, un seul écrit — et un seul envoie le mail.
+    $stmt = $connectorPdo->prepare("UPDATE evenement SET statut = 'actif' WHERE idEvenement = ? AND statut = 'propose'");
+    $stmt->execute([(int) $post['id']]);
+    $accepted = $stmt->rowCount() === 1;
+    $notified = false;
+
+    if ($accepted)
+    {
+        $flash_msg = "L'événement a été publié.";
+
+        if (!empty($event['user_email']))
+        {
+            $subject = "Votre événement \"" . $event['titre'] . "\" sur La décadanse a été publié";
+            $contenu_message = "Bonjour,\n\n";
+            $contenu_message .= "Merci de nous avoir proposé un événement, nous venons de le publier : ";
+            $contenu_message .= $site_full_url . "event/evenement.php?idE=" . (int) $post['id'];
+            $contenu_message .= "\n\n";
+            $contenu_message .= "La décadanse";
+
+            $notified = (new Mailing())->toUser($event['user_email'], $subject, $contenu_message);
+
+            // les messages flash sont rendus sans échappement : l'adresse est échappée ici
+            $flash_msg .= $notified
+                ? " Un email de confirmation a été envoyé à " . sanitizeForHtml($event['user_email']) . "."
+                : " L'envoi de l'email de confirmation a échoué.";
+        }
+
+        $_SESSION['evenement-edit_flash_msg'] = $flash_msg;
+
+        $logger->info('[evenement-accept]', ['idE' => (int) $post['id'], 'notified' => (int) $notified, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
+    }
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['accepted' => $accepted, 'notified' => $notified]);
     die();
 }
 

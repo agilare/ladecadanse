@@ -165,6 +165,21 @@ class EvenementRenderer
     }
 
     /**
+     * Lien ajax d'acceptation d'un événement proposé (statut propose -> actif), à poser à la
+     * suite du label PROPOSÉ. Traité par Events.init() dans web/js/global.js, qui recharge la
+     * page, puis par l'action `accept` de event/actions.php, qui revérifie les droits.
+     *
+     * L'appelant ne le rend qu'aux éditeurs, et pour un événement au statut `propose`.
+     */
+    public static function acceptLinkHtml(int $idEvenement): string
+    {
+        return '<a href="#" class="btn_event_accept" role="button"'
+            . ' data-id="' . $idEvenement . '" data-token="' . SecurityToken::getToken() . '"'
+            . ' title="Publier cet événement proposé">'
+            . '<i class="fa fa-check" aria-hidden="true"></i>&nbsp;Accepter</a>';
+    }
+
+    /**
      * Libellé d'une catégorie tel que la fiche événement l'affiche, replis de préversion compris.
      */
     public static function categoryDisplayLabel(string $category): string

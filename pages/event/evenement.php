@@ -239,7 +239,11 @@ include("../_header.inc.php");
 
         <header class="titre">
 
-            <h1 class="left summary"><?= Ladecadanse\EvenementRenderer::titreSelonStatutHtml($tab_even['e_titre'], $tab_even['e_statut'], $isPersonneAllowedToEdit) ?></h1>
+            <h1 class="left summary"><?= Ladecadanse\EvenementRenderer::titreSelonStatutHtml($tab_even['e_titre'], $tab_even['e_statut'], $isPersonneAllowedToEdit) ?><?php
+                // l'acceptation là où se lit le statut qu'elle change, pour qui modère les propositions
+                if ($tab_even['e_statut'] == 'propose' && $authorization->isPersonneEditor($_SESSION)) :
+                    echo ' ' . EvenementRenderer::acceptLinkHtml((int) $get['idE']);
+                endif; ?></h1>
 
             <div class="right location vcard">
 

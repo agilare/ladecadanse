@@ -186,6 +186,24 @@ final class EvenementRendererTest extends Unit
         }
     }
 
+    /** Le lien « Accepter » porte ce qu'event/actions.php exige : l'identifiant et le jeton. */
+    public function testAcceptLinkHtmlPorteLIdentifiantEtLeJeton(): void
+    {
+        unset($_SESSION['token']);
+
+        try
+        {
+            $html = EvenementRenderer::acceptLinkHtml(42);
+
+            $this->assertStringContainsString('class="btn_event_accept"', $html);
+            $this->assertStringContainsString('data-id="42" data-token="' . $_SESSION['token'] . '"', $html);
+        }
+        finally
+        {
+            unset($_SESSION['token']);
+        }
+    }
+
     /**
      * Le menu « Catégorie » propose les catégories ouvertes à la saisie, désactive celle de
      * l'événement et porte ce qu'event/actions.php exige : l'identifiant et le jeton.

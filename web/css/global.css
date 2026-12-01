@@ -1084,6 +1084,28 @@ table .td-align-center
     border-radius:6px
 }
 
+/* Lien « Accepter » à la suite du label PROPOSÉ, dans le titre de la fiche : à la taille du
+   texte courant, pas à celle du h1 qui le porte. */
+.btn_event_accept
+{
+    display:inline-block;
+    margin-left:0.3em;
+    padding:0.2em 0.5em;
+    font-size:0.875rem;
+    font-weight:normal;
+    line-height:1.3;
+    white-space:nowrap;
+    vertical-align:middle;
+    border:1px solid currentcolor;
+    border-radius:6px;
+}
+
+.btn_event_accept[aria-busy="true"]
+{
+    opacity:0.6;
+    cursor:progress;
+}
+
 .statut-inactif
 {
     color:#fff;

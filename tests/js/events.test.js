@@ -93,5 +93,8 @@ describe('Events.requestAction', function ()
 
         answerWith(405);
         await expect(Events.requestAction('unpublish', 7, 'a1b2c3')).rejects.toThrow('dépublication refusée (405)');
+
+        answerWith(403);
+        await expect(Events.requestAction('accept', 7, 'a1b2c3')).rejects.toThrow('acceptation refusée (403)');
     });
 });
