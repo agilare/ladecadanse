@@ -27,6 +27,11 @@ Static analysis and test commands are defined as `composer` scripts (see `compos
 
 Use Eslint to check JS code (`npm run lint`).
 
+`vendor/bin/swiss-knife duplicated-code pages librairies app` (read-only) finds copy-pasted PHP: run it
+when refactoring or extracting shared code, not after every change. Don't run the `swiss-knife` commands
+that rewrite files (`finalize-classes`, `privatize-constants`, `open-versions` or `raise-to-installed`
+without `--dry-run`) unless asked. See `docs/developpement/analyse-statique.md`.
+
 JS unit tests run on Vitest: `npm test` (or `npm run test:watch`). Tests live in `tests/js/`, not in
 `web/js/` — `web/` is the docroot, and `.git-ftp-ignore` already excludes `tests*` from deployment.
 They import the modules under test directly (`web/js/global.js` and `web/js/browser.js` have no

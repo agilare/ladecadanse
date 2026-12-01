@@ -206,7 +206,7 @@ $ composer rector:dry-run   # aperçu des modernisations possibles, sans modifie
 $ composer sniffer:php84    # compatibilité avec PHP 8.4 (PHPCompatibility)
 ```
 
-S'y ajoute Rector Jack (`./vendor/bin/jack list`, dépendances Composer obsolètes). Les baselines, le bruit attendu de l'analyse de teinte et les autres détails sont dans [docs/developpement/analyse-statique.md](docs/developpement/analyse-statique.md).
+S'y ajoute Swiss Knife (`./vendor/bin/swiss-knife`, dépendances Composer obsolètes, code dupliqué). Les baselines, le bruit attendu de l'analyse de teinte et les autres détails sont dans [docs/developpement/analyse-statique.md](docs/developpement/analyse-statique.md).
 
 ## Changelog
 Voir le [changelog](CHANGELOG.md) et les [releases sur GitHub](https://github.com/agilare/ladecadanse/releases)

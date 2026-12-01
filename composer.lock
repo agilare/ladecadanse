@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c78332d65f912e53a99fb43e5e3f1565",
+    "content-hash": "1e482226d9fa890e9c6aa02d9f1115f6",
     "packages": [
         {
             "name": "graham-campbell/result-type",
@@ -5597,71 +5597,6 @@
             "time": "2026-06-29T15:41:09+00:00"
         },
         {
-            "name": "rector/jack",
-            "version": "1.2.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/rectorphp/jack.git",
-                "reference": "c47b0ab4fdaa950197ba681ecca4caa593e5b835"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/jack/zipball/c47b0ab4fdaa950197ba681ecca4caa593e5b835",
-                "reference": "c47b0ab4fdaa950197ba681ecca4caa593e5b835",
-                "shasum": ""
-            },
-            "require": {
-                "composer/semver": "^3.5",
-                "entropy/entropy": "^0.4.17",
-                "php": ">=7.4",
-                "symfony/polyfill-php80": "^1.31",
-                "symfony/process": "^5.4 || ^6.4 || ^7.0 || ^8.1"
-            },
-            "require-dev": {
-                "php-parallel-lint/php-parallel-lint": "^1.4",
-                "phpstan/extension-installer": "^1.4",
-                "phpstan/phpstan": "^2.2",
-                "phpunit/phpunit": "^9.6",
-                "rector/rector": "^2.6",
-                "rector/swiss-knife": "^2.6",
-                "shipmonk/composer-dependency-analyser": "^1.8",
-                "symplify/easy-coding-standard": "^13.3",
-                "symplify/phpstan-rules": "^14.17",
-                "tomasvotruba/class-leak": "^2.3",
-                "tracy/tracy": "^2.12"
-            },
-            "bin": [
-                "bin/jack"
-            ],
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Rector\\Jack\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Jack helps you incrementally update your `composer.json` dependencies, ensuring your project stays current without the chaos of outdated packages",
-            "support": {
-                "issues": "https://github.com/rectorphp/jack/issues",
-                "source": "https://github.com/rectorphp/jack/tree/1.2.1"
-            },
-            "funding": [
-                {
-                    "url": "https://www.paypal.me/rectorphp",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/tomasvotruba",
-                    "type": "github"
-                }
-            ],
-            "abandoned": "rector/swiss-knife",
-            "time": "2026-09-30T13:15:24+00:00"
-        },
-        {
             "name": "rector/rector",
             "version": "2.8.5",
             "source": {
@@ -5717,6 +5652,72 @@
                 }
             ],
             "time": "2026-11-14T23:24:35+00:00"
+        },
+        {
+            "name": "rector/swiss-knife",
+            "version": "2.7.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/rectorphp/swiss-knife.git",
+                "reference": "f902fdefd3c1fe56885d2d164a33704e3d86634e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/rectorphp/swiss-knife/zipball/f902fdefd3c1fe56885d2d164a33704e3d86634e",
+                "reference": "f902fdefd3c1fe56885d2d164a33704e3d86634e",
+                "shasum": ""
+            },
+            "require": {
+                "composer/semver": "^3.5",
+                "entropy/entropy": "^0.4.23",
+                "ext-tokenizer": "*",
+                "nikic/php-parser": "^5.9",
+                "php": ">=7.4",
+                "symfony/process": "^5.4 || ^6.4 || ^7.0 || ^8.1"
+            },
+            "require-dev": {
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^9.6",
+                "rector/rector": "^2.4",
+                "shipmonk/composer-dependency-analyser": "^1.8",
+                "symfony/config": "^6.4",
+                "symfony/dependency-injection": "^6.4",
+                "symplify/easy-coding-standard": "^13.2",
+                "symplify/phpstan-rules": "^14.12",
+                "tomasvotruba/class-leak": "^2.1",
+                "tomasvotruba/unused-public": "^2.2",
+                "tracy/tracy": "^2.12"
+            },
+            "bin": [
+                "bin/swiss-knife"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Rector\\SwissKnife\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Swiss knife in pocket of every upgrade architect",
+            "support": {
+                "issues": "https://github.com/rectorphp/swiss-knife/issues",
+                "source": "https://github.com/rectorphp/swiss-knife/tree/2.7.0"
+            },
+            "funding": [
+                {
+                    "url": "https://www.paypal.me/rectorphp",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/tomasvotruba",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-10-02T09:27:57+00:00"
         },
         {
             "name": "revolt/event-loop",

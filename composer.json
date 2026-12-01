@@ -95,8 +95,8 @@
         "rector/rector": "^2.0",
         "vimeo/psalm": "^6.16",
         "orklah/psalm-insane-comparison": "^2.4",
-        "rector/jack": "^1.1",
-        "doctrine/migrations": "^3.9"
+        "doctrine/migrations": "^3.9",
+        "rector/swiss-knife": "^2.7"
     },
     "config": {
         "allow-plugins": {

@@ -24,15 +24,28 @@ Aperçu, sans modifier les fichiers :
 $ composer rector:dry-run
 ```
 
-## Rector Jack
+## Swiss Knife
 
-Aide à repérer et mettre à jour les dépendances Composer obsolètes (`rector/jack`, séparé de Rector) :
+Outils d'appoint, séparés de Rector (`rector/swiss-knife`, qui remplace `rector/jack`, abandonné). Lancé sans argument, il liste ses commandes :
 
 ```sh
-$ ./vendor/bin/jack list
+$ ./vendor/bin/swiss-knife
 ```
 
-Commandes utiles : `breakpoint` (échoue si trop de paquets majeurs sont en retard, utile en CI), `open-versions` (assouplit les contraintes de version vers la version suivante), `raise-to-installed` (aligne `composer.json` sur les versions installées).
+Dépendances Composer :
+
+- `breakpoint` : échoue si plus de 5 paquets sont en retard (seuil réglable par `--limit`) ;
+- `open-versions --dry-run` : assouplit les contraintes vers la version suivante ;
+- `raise-to-installed --dry-run` : aligne `composer.json` sur les versions installées.
+
+Sans `--dry-run`, les deux dernières modifient `composer.json`.
+
+Code, en lecture seule :
+
+- `duplicated-code pages librairies app` : copier-coller, utile avant d'extraire du code commun ;
+- `check-commented-code pages librairies app` : code laissé en commentaire ; bruyant, tout bloc de plus de 5 lignes de commentaires est relevé, y compris de la prose.
+
+`finalize-classes` et `privatize-constants` réécrivent le code : ne les lancer que pour un commit dédié, à relire.
 
 ## Psalm
 
