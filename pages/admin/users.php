@@ -203,6 +203,8 @@ require_once '../_header.inc.php';
     <!-- statistiques, filtres, pagination, tableau de données -->
     <section id="default">
 
+    <p><a href="/admin/inactive-accounts.php"><i class="fa fa-fw fa-hourglass-end" aria-hidden="true"></i> Comptes inactifs</a></p>
+
     <?php // replié par défaut : la liste reste l'usage courant de la page ; dans section#default pour en prendre les marges ?>
     <details class="users-stats">
         <summary>Statistiques</summary>
