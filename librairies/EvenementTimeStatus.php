@@ -60,6 +60,12 @@ final class EvenementTimeStatus
     /** Durée prêtée à une séance dont l'horaire de fin manque, en minutes. */
     private const int SEANCE_ESTIMATED_DURATION_MINUTES = 120;
 
+    /**
+     * Durée en deçà de laquelle minuit ne fait pas une fin plausible, en minutes : une soirée qui
+     * commence à 23h30 ne s'arrête pas une demi-heure plus tard.
+     */
+    private const int MIN_DURATION_BEFORE_MIDNIGHT_MINUTES = 120;
+
     private function __construct(
         public readonly string $state,
         public readonly string $label,
@@ -95,6 +101,12 @@ final class EvenementTimeStatus
      */
     public static function fromEvent(array $tab_even, ?string $now = null): ?self
     {
+        // annulé, l'événement n'a ni compte à rebours ni progression
+        if (($tab_even['e_statut'] ?? null) === 'annule')
+        {
+            return null;
+        }
+
         return self::fromHoraires(
             (string) ($tab_even['e_dateEvenement'] ?? ''),
             isset($tab_even['e_horaire_debut']) ? (string) $tab_even['e_horaire_debut'] : null,
@@ -262,9 +274,9 @@ final class EvenementTimeStatus
      *
      * Une séance de ciné ou de théâtre dure deux heures. Tout le reste — fêtes, concerts, divers,
      * et par défaut les genres sans règle propre — court jusqu'au minuit qui clôt la soirée de la
-     * journée d'agenda. Commencé après ce minuit (00:30, rattaché à la veille), un événement n'en
-     * a plus devant lui : il court alors jusqu'à la fin de la journée d'agenda, 06:00, plutôt que
-     * jusqu'au minuit suivant, près d'un jour plus tard. Un début plus tardif encore est un horaire
+     * journée d'agenda. Commencé tard (23:30) ou après ce minuit (00:30, rattaché à la veille), un
+     * événement n'a plus devant lui le temps d'une soirée : il court alors jusqu'à la fin de la
+     * journée d'agenda, 06:00, plutôt que de finir aussitôt ou au minuit suivant. Un début plus tardif encore est un horaire
      * aberrant ; il reçoit la durée d'une séance, ce qui garantit au moins une fin après le début.
      *
      * @return string ISO datetime, toujours postérieur à $debut
@@ -278,12 +290,16 @@ final class EvenementTimeStatus
 
         $lendemain = DateHelper::isoToNextDay(mb_substr($dateEvenement, 0, 10));
 
-        foreach ([$lendemain . ' 00:00:00', $lendemain . ' ' . DateHelper::AGENDA_DAY_END_TIME] as $borne)
+        $minuit = $lendemain . ' 00:00:00';
+        if ($minuit >= self::addMinutes($debut, self::MIN_DURATION_BEFORE_MIDNIGHT_MINUTES))
         {
-            if ($borne > $debut)
-            {
-                return $borne;
-            }
+            return $minuit;
+        }
+
+        $finDeJournee = $lendemain . ' ' . DateHelper::AGENDA_DAY_END_TIME;
+        if ($finDeJournee > $debut)
+        {
+            return $finDeJournee;
         }
 
         return self::addMinutes($debut, self::SEANCE_ESTIMATED_DURATION_MINUTES);

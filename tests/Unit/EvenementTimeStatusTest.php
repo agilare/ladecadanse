@@ -200,6 +200,16 @@ final class EvenementTimeStatusTest extends Unit
         $this->assertSame(20, $status->percent);
     }
 
+    /** Commencée à 23h30, une soirée sans horaire de fin ne finit pas à minuit mais à 6h. */
+    public function testCommenceTardSansHoraireDeFinCourtJusquaSixHeures(): void
+    {
+        $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 23:30:00', null, '2026-04-29 02:00:00');
+
+        $this->assertSame(EvenementTimeStatus::RUNNING, $status?->state);
+        $this->assertTrue($status->endEstimated);
+        $this->assertSame('2026-04-29 06:00:00', $status->end);
+    }
+
     /** Un début aberrant, postérieur à la journée d'agenda, garde une fin après son début. */
     public function testDebutApresLaJourneeDagendaGardeUneDureePositive(): void
     {
@@ -354,5 +364,17 @@ final class EvenementTimeStatusTest extends Unit
         $this->assertSame(EvenementTimeStatus::RUNNING, $status?->state);
         $this->assertSame('50 %', $status->label);
         $this->assertTrue($status->tooLate);
+    }
+
+    public function testUnEvenementAnnuleNestPasSitue(): void
+    {
+        $tab_even = [
+            'e_dateEvenement' => '2026-04-28',
+            'e_horaire_debut' => '2026-04-28 21:00:00',
+            'e_horaire_fin' => '2026-04-29 01:00:00',
+            'e_statut' => 'annule',
+        ];
+
+        $this->assertNull(EvenementTimeStatus::fromEvent($tab_even, '2026-04-28 23:00:00'));
     }
 }
