@@ -216,9 +216,14 @@ final class EvenementRendererTest extends Unit
 
         try
         {
-            $html = EvenementRenderer::unpublishWithReasonMenuHtml(42);
+            // l'action exige le niveau administrateur : en dessous, rien à rendre
+            $_SESSION['Sgroupe'] = \Ladecadanse\UserLevel::AUTHOR;
+            $this->assertSame('', EvenementRenderer::unpublishWithReasonMenuHtml(42));
 
-            $this->assertStringContainsString('data-id="42" data-token="' . $_SESSION['token'] . '"', $html);
+            $_SESSION['Sgroupe'] = \Ladecadanse\UserLevel::ADMIN;
+            $html = EvenementRenderer::unpublishWithReasonMenuHtml(42, EvenementRenderer::UNPUBLISH_THEN_HIDE);
+
+            $this->assertStringContainsString('data-id="42" data-token="' . $_SESSION['token'] . '" data-on-success="hide"><li class="event-unpublish-reason-menu__header">et notifier l\'auteur :</li><li><button', $html);
 
             foreach (EvenementRenderer::UNPUBLISH_REASONS as $motif => $label)
             {
@@ -228,7 +233,7 @@ final class EvenementRendererTest extends Unit
         }
         finally
         {
-            unset($_SESSION['token']);
+            unset($_SESSION['token'], $_SESSION['Sgroupe']);
         }
     }
 

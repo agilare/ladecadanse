@@ -241,12 +241,25 @@ class EvenementRenderer
      *
      * Même popover et mêmes styles que le menu « Catégorie » (recategorizeMenuHtml()), d'où
      * la classe event-recategorize-menu.
+     *
+     * Ne rend rien sous le niveau administrateur, que l'action exige : les listes montrent
+     * « Dépublier » à bien plus de monde (auteurs, organisateurs, lieu affilié).
+     *
+     * @param string $onSuccess UNPUBLISH_THEN_RELOAD (fiche, qui affiche le compte rendu en
+     *                          message flash) ou UNPUBLISH_THEN_HIDE (listes)
      */
-    public static function unpublishWithReasonMenuHtml(int $idEvenement): string
+    public static function unpublishWithReasonMenuHtml(int $idEvenement, string $onSuccess = self::UNPUBLISH_THEN_RELOAD): string
     {
+        if (!isset($_SESSION['Sgroupe']) || $_SESSION['Sgroupe'] > UserLevel::ADMIN)
+        {
+            return '';
+        }
+
         $menuId = 'event-unpublish-reason-menu-' . $idEvenement;
 
-        $items = '';
+        // en-tête qui prolonge le lien « Dépublier », comme la case « Notifier l'auteur » clôt
+        // le menu « Catégorie »
+        $items = '<li class="event-unpublish-reason-menu__header">et notifier l\'auteur :</li>';
         foreach (self::UNPUBLISH_REASONS as $motif => $label)
         {
             $items .= '<li><button type="button" class="btn_event_unpublish_notify" data-motif="' . sanitizeForHtml($motif) . '">'
@@ -259,7 +272,8 @@ class EvenementRenderer
             . ' title="Dépublier avec un motif envoyé à l\'auteur" aria-label="Dépublier avec un motif envoyé à l\'auteur">'
             . '<i class="fa fa-caret-down fa-lg" aria-hidden="true"></i></button>'
             . '<ul id="' . $menuId . '" class="calendar-export-menu event-recategorize-menu event-unpublish-reason-menu" popover'
-            . ' data-id="' . $idEvenement . '" data-token="' . SecurityToken::getToken() . '">'
+            . ' data-id="' . $idEvenement . '" data-token="' . SecurityToken::getToken() . '"'
+            . ' data-on-success="' . sanitizeForHtml($onSuccess) . '">'
             . $items
             . '</ul></span>';
     }
@@ -898,7 +912,7 @@ class EvenementRenderer
                         <?php if ($authorization->isPersonneAllowedToEditEvenementNow($_SESSION, $tab_even)) : ?>
                         <li><a href="/event/edit.php?action=editer&amp;idE=<?= (int) $tab_even['e_idEvenement'] ?>" title="Modifier cet événement"><?= $iconeEditer ?></a></li>
                         <?php endif; ?>
-                        <li class=""><?= self::unpublishLinkHtml((int) $tab_even['e_idEvenement'], $icone['depublier']) ?></li>
+                        <li class=""><?= self::unpublishLinkHtml((int) $tab_even['e_idEvenement'], $icone['depublier']) ?><?= self::unpublishWithReasonMenuHtml((int) $tab_even['e_idEvenement'], self::UNPUBLISH_THEN_HIDE) ?></li>
                     <?php endif; ?>
                 </ul>
 

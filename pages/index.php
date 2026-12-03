@@ -431,7 +431,7 @@ include("_header.inc.php");
                                     </li>
                                     <?php endif; ?>
                                     <li>
-                                        <?= Ladecadanse\EvenementRenderer::unpublishLinkHtml((int) $tab_even['e_idEvenement'], $icone['depublier']) ?>
+                                        <?= Ladecadanse\EvenementRenderer::unpublishLinkHtml((int) $tab_even['e_idEvenement'], $icone['depublier']) ?><?= Ladecadanse\EvenementRenderer::unpublishWithReasonMenuHtml((int) $tab_even['e_idEvenement'], Ladecadanse\EvenementRenderer::UNPUBLISH_THEN_HIDE) ?>
                                     </li>
                                     <?php if ($authorization->isPersonneAllowedToManageEvenement($_SESSION, $tab_even)) : ?>
                                     <li>

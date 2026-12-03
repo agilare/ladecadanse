@@ -201,7 +201,7 @@ if ($post['action'] == 'recategorize' && !empty($post['id']))
 
             if ($recipient === null)
             {
-                $flash_msg .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
+                $message .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
             }
             else
             {
@@ -339,12 +339,12 @@ if ($post['action'] == 'unpublish-notify' && !empty($post['id']))
         die();
     }
 
-    $flash_msg = "L'événement a été dépublié.";
+    $message = "L'événement a été dépublié.";
     $recipient = Personne::resolveNotifiableAuthor((int) $event['idPersonne'], $event['user_email']);
 
     if ($recipient === null)
     {
-        $flash_msg .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
+        $message .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
     }
     else
     {
@@ -362,18 +362,22 @@ if ($post['action'] == 'unpublish-notify' && !empty($post['id']))
             $glo_motifs_notification_auteur
         );
 
-        // les messages flash sont rendus sans échappement : le libellé est échappé ici
-        $flash_msg .= $notified
-            ? " Le motif « " . sanitizeForHtml(EvenementRenderer::UNPUBLISH_REASONS[$motif]) . " » a été envoyé à l'auteur."
+        $message .= $notified
+            ? " Le motif « " . EvenementRenderer::UNPUBLISH_REASONS[$motif] . " » a été envoyé à l'auteur."
             : " L'envoi du message à l'auteur a échoué.";
     }
 
-    $_SESSION['evenement-edit_flash_msg'] = $flash_msg;
+    // La fiche, rechargée, affiche le compte rendu en message flash ; une liste, qui ne se
+    // recharge pas, le reçoit dans la réponse. Le flash est rendu sans échappement.
+    if (!empty($_POST['flash']))
+    {
+        $_SESSION['evenement-edit_flash_msg'] = sanitizeForHtml($message);
+    }
 
     $logger->info('[evenement-unpublish-notify]', ['idE' => (int) $post['id'], 'motif' => $motif, 'notified' => (int) $notified, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
 
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['unpublished' => true, 'notified' => $notified]);
+    echo json_encode(['unpublished' => true, 'notified' => $notified, 'message' => $message]);
     die();
 }
 

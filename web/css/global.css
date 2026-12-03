@@ -1749,15 +1749,25 @@ ul.menu_action
     background: #f0f0f0;
 }
 
-/* Flèche seule à droite de « Dépublier », qui ouvre les motifs : le padding lui donne la
-   cible que la largeur du glyphe ne donne pas */
+/* Flèche seule à droite de « Dépublier », qui ouvre les motifs. Sa boîte garde la hauteur que
+   lui donne son contexte : plus haute, elle décalait toute la ligne d'actions. La cible
+   s'élargit par le seul padding horizontal ; sur la fiche et dans les tableaux, la flèche a
+   déjà la hauteur des actions voisines. */
 .calendar-export-wrapper .calendar-export-trigger.event-unpublish-reason-trigger
 {
-    min-width: 24px;
-    min-height: 24px;
-    padding: 0.2em 0.5em;
-    margin-left: 0.1em;
-    vertical-align: middle;
+    position: relative;
+    padding-left: 0.4em;
+    padding-right: 0.4em;
+}
+
+/* Dans l'agenda, elle n'a que la hauteur du glyphe (13px) contre 26px aux icônes voisines :
+   un ::before hors du flux l'étend à leur hauteur, et pas au-delà, où il recouvrirait les
+   liens d'au-dessus ou d'en dessous. */
+ul.menu_edition .calendar-export-wrapper .calendar-export-trigger.event-unpublish-reason-trigger::before
+{
+    content: "";
+    position: absolute;
+    inset: -7px 0;
 }
 
 /* Menus « Catégorie » et motifs de dépublication de la modération : même popover, des boutons au lieu de liens */
@@ -1798,6 +1808,13 @@ ul.menu_action
 .calendar-export-wrapper ul.event-recategorize-menu--busy li:has(.btn_event_recategorize--pending, .btn_event_unpublish_notify--pending)
 {
     opacity: 1;
+}
+
+.calendar-export-wrapper ul.event-recategorize-menu li.event-unpublish-reason-menu__header
+{
+    padding: 0.8em 1.2em;
+    border-bottom: 1px solid #ddd;
+    white-space: nowrap;
 }
 
 .calendar-export-wrapper ul.event-recategorize-menu li.event-recategorize-menu__notify

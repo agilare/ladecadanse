@@ -1073,12 +1073,15 @@ export const Events = {
         });
 
         // Motifs attenants à « Dépublier » : dépublication et mail chez un tiers, d'où la
-        // confirmation, que le menu « Catégorie » n'a pas. Même retour que lui : message en
-        // session, page rechargée.
+        // confirmation, que le menu « Catégorie » n'a pas. data-on-success décide de la suite :
+        // 'reload' sur la fiche, qui affiche le compte rendu en message flash ; 'hide' sur les
+        // listes, qui effacent l'événement comme « Dépublier » et n'alertent que si l'auteur
+        // n'a pas reçu le motif.
         $content.on('click', '.btn_event_unpublish_notify', function requestEventUnpublishNotify()
         {
             const btn = this;
             const menu = btn.closest('.event-unpublish-reason-menu');
+            const reload = menu.dataset.onSuccess === 'reload';
 
             if (menu.classList.contains('event-recategorize-menu--busy')
                 || !confirm(`Dépublier cet événement et envoyer à l'auteur le motif « ${btn.textContent.trim()} » ?`))
@@ -1091,8 +1094,27 @@ export const Events = {
             btn.classList.add('btn_event_unpublish_notify--pending');
             btn.insertAdjacentHTML('beforeend', ' <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>');
 
-            Events.requestAction('unpublish-notify', menu.dataset.id, menu.dataset.token, { motif: btn.dataset.motif })
-                .then(() => window.location.reload())
+            Events.requestAction('unpublish-notify', menu.dataset.id, menu.dataset.token, { motif: btn.dataset.motif, flash: reload ? '1' : '' })
+                .then(function unpublishNotifyDone(response)
+                {
+                    if (reload)
+                    {
+                        window.location.reload();
+                        return;
+                    }
+
+                    menu.hidePopover?.();
+                    $(menu).closest('tr, article.evenement-short').fadeOut('fast');
+
+                    return response.json().then(function reportUnpublishNotify(result)
+                    {
+                        // déjà dépublié (page périmée) : rien n'est parti, rien à dire
+                        if (result.unpublished && !result.notified)
+                        {
+                            alert(result.message);
+                        }
+                    });
+                })
                 .catch(function unpublishNotifyFailed(error)
                 {
                     menu.classList.remove('event-recategorize-menu--busy');
