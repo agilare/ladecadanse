@@ -196,6 +196,10 @@ include("../_header.inc.php");
         <div id="entete_contenu_titre" <?php if ($tab_even['e_dateEvenement'] < $glo_auj) { echo ' class="ancien"'; } ?>>
             <?php // la catégorie visible, et non celle de la base : la fiche est publique ?>
             <span class="category"><?= sanitizeForHtml($translator->get("event-category-" . EventCategory::visible($tab_even['e_genre'], EventCategory::isEnabled()))); ?></span>, <a href="/index.php?courant=<?= $tab_even['e_dateEvenement'] ?>"><abbr class="dtstart" title="<?= sanitizeForHtml(EvenementRenderer::dtstartIso($tab_even['e_dateEvenement'], $tab_even['e_horaire_debut'])) ?>"><?= DateHelper::isoToFr($tab_even['e_dateEvenement'], 'annee') ?></abbr></a>
+            <?php // POC réservé aux admins : retour à l'événement dans l'agenda du jour, par son ancre ?>
+            <?php if (isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::ADMIN) : ?>
+                <a href="/index.php?courant=<?= $tab_even['e_dateEvenement'] ?>#event-<?= (int) $get['idE'] ?>" title="Voir cet événement dans l'agenda" aria-label="Voir cet événement dans l'agenda"><i class="fa fa-arrow-left" aria-hidden="true"></i></a>
+            <?php endif; ?>
         </div>
 
         <?php if (0) : // !empty($events_siblings[0]) ?>
