@@ -23,7 +23,7 @@ class OrganisateurEdition extends FicheEdition
     /** Champs image du formulaire, avec les dimensions de leur miniature « s_ ». */
     private const array IMAGES = [
         'logo'  => ['maxWidth' => 200, 'maxHeight' => 200, 'fitOn' => 'h', 'crop' => 0],
-        'photo' => ['maxWidth' => 300, 'maxHeight' => 300, 'fitOn' => 'w', 'crop' => 1],
+        'photo' => ['maxWidth' => 300, 'maxHeight' => 450, 'fitOn' => 'w', 'crop' => 1],
     ];
 
     /**
