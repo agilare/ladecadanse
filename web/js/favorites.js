@@ -228,7 +228,9 @@ export const Favorites =
         const self = this;
         const $content = $('#contenu');
 
-        $content.on('click', '.js-favorite-toggle', async function (e)
+        // délégué au document et non à #contenu : la colonne « Derniers événements ajoutés »
+        // de l'accueil, qui porte aussi des marque-pages, est hors de #contenu
+        $(document).on('click', '.js-favorite-toggle', async function (e)
         {
             e.preventDefault();
             const $btn = $(this);

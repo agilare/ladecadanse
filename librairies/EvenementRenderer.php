@@ -581,6 +581,84 @@ class EvenementRenderer
         return '<a href="#" class="js-favorite-toggle favorite-btn' . ($isFavorite ? ' is-favorite' : '') . '" data-event-id="' . $idEvenement . '" title="' . $title . '"><i class="fa ' . $icon . ' fa-lg"></i>' . $labelHtml . '</a>';
     }
 
+    /** Événements par page de la liste « Derniers événements ajoutés » de l'accueil. */
+    public const LATEST_ADDED_PER_PAGE = 10;
+
+    /** Profondeur maximale de cette liste : au-delà, l'agenda et la recherche prennent le relais. */
+    public const LATEST_ADDED_MAX_PAGES = 10;
+
+    /** Longueur au-delà de laquelle un titre de cette liste est coupé, au mot. */
+    public const LATEST_ADDED_TITLE_MAX_CHARS = 40;
+
+    /**
+     * Contenu de la liste « Derniers événements ajoutés » : les cartes et la pagination.
+     *
+     * Rendue d'un bloc, sans le conteneur #derniers_evenements, pour qu'un futur appel AJAX
+     * puisse renvoyer une page entière et la substituer au contenu du conteneur. Les liens de
+     * pagination portent data-page à cette fin ; sans JS ils rechargent l'accueil.
+     *
+     * @param array<array<string, mixed>> $events événements de la page, PER_PAGE au plus
+     */
+    public static function latestAddedListHtml(array $events, int $page, bool $hasNext, Authorization $authorization): string
+    {
+        global $iconeEditer, $icone;
+
+        ob_start();
+
+        foreach ($events as $tab_even)
+        {
+            $idE = (int) $tab_even['e_idEvenement'];
+            $even_lieu = Evenement::getLieu($tab_even);
+            $titre = (string) $tab_even['e_titre'];
+            $titreCourt = Text::truncateWords($titre, self::LATEST_ADDED_TITLE_MAX_CHARS);
+            if ($titreCourt !== $titre)
+            {
+                // les titres listent souvent des artistes séparés par « • », « · » ou « // » :
+                // la coupe au mot laisse le séparateur seul devant les points de suspension
+                $titreCourt = (string) preg_replace('/[\s•·\/|\-–—:,;+&]+$/u', '', $titreCourt);
+            }
+            ?>
+            <div class="dernier_evenement">
+
+                <figure class="flyer"><?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $titre, 60) ?></figure>
+
+                <div class="texte">
+                    <h3><a href="/event/evenement.php?idE=<?= $idE ?>"<?php if ($titreCourt !== $titre) : ?> title="<?= sanitizeForHtml($titre) ?>"<?php endif; ?>><?= self::titreSelonStatutHtml($titreCourt, $tab_even['e_statut']) ?><?= $titreCourt !== $titre ? '…' : '' ?></a></h3>
+                    <span><?= Lieu::getLinkNameHtml($even_lieu['nom'], $even_lieu['idLieu'], $even_lieu['salle']) ?></span>
+
+                    <div class="dernier_evenement_date">
+                        <p>le&nbsp;<a href="/index.php?courant=<?= urlencode((string) $tab_even['e_dateEvenement']) ?>"><?= DateHelper::isoToFr($tab_even['e_dateEvenement'], shortMonth: true) ?></a></p>
+                        <ul class="menu_action">
+                            <li><?= self::favoriteButtonHtml($idE) ?></li>
+                            <?php if ($authorization->isPersonneAllowedToEditEvenementNow($_SESSION, $tab_even)) : ?>
+                                <li><a href="/event/edit.php?action=editer&amp;idE=<?= $idE ?>" title="Modifier l'événement"><?= $iconeEditer ?></a></li>
+                            <?php endif; ?>
+                            <?php if ($authorization->isPersonneAllowedToManageEvenement($_SESSION, $tab_even)) : ?>
+                                <li><a href="/user/dashboard.php?idP=<?= (int) $tab_even['e_idPersonne'] ?>" title="Fiche de l'auteur" aria-label="Fiche de l'auteur"><?= $icone['personne'] ?></a></li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+            </div> <!-- dernier_evenement -->
+            <?php
+        }
+
+        if ($page > 1 || $hasNext) : ?>
+            <nav class="latest-pagination" aria-label="Pages des derniers événements ajoutés">
+                <?php if ($page > 1) : ?>
+                    <a href="/index.php?latest_page=<?= $page - 1 ?>#latests_events" data-page="<?= $page - 1 ?>" rel="prev nofollow" title="Plus récents" aria-label="Plus récents"><i class="fa fa-arrow-left" aria-hidden="true"></i></a>
+                <?php else : ?>
+                    <span></span>
+                <?php endif; ?>
+                <?php if ($hasNext) : ?>
+                    <a href="/index.php?latest_page=<?= $page + 1 ?>#latests_events" data-page="<?= $page + 1 ?>" rel="next nofollow" title="Plus anciens" aria-label="Plus anciens"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                <?php endif; ?>
+            </nav>
+        <?php endif;
+
+        return (string) ob_get_clean();
+    }
+
     /**
      * @param array<array<string, string>> $events
      * @return array{html: string, months: array<array{key: string, label: string}>}

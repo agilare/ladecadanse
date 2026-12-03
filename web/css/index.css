@@ -486,6 +486,7 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
         font-size:1em;
         font-weight:bold;
         line-height:1.2em;
+        color:#5C7378;
         padding:0 0.1em 0.4em 0.1em;
     }
 
@@ -493,12 +494,64 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
         color:#0f4786; /* #105199  #104d91*/
     }
 
-    .dernier_evenement h3
+    /* La date à gauche, les actions (favori, modifier, auteur) à droite, sur la même ligne.
+       Le menu_action de global.css flotte et porte des marges pensées pour le pied des
+       cartes de l'agenda : neutralisées ici. */
+    .dernier_evenement_date
     {
-        font-weight:bold;
-        font-size:1em;
-        color:#5C7378;
-        padding:0 0.1em 0.4em 0.1em;
+        display:flex;
+        justify-content:space-between;
+        align-items:baseline;
+        flex-wrap:wrap;
+        column-gap:0.3em;
+    }
+
+    .dernier_evenement_date ul.menu_action
+    {
+        float:none;
+        height:auto;
+        margin:0;
+        white-space:nowrap;
+    }
+
+        .dernier_evenement_date ul.menu_action li
+        {
+            height:auto;
+            margin:0 0 0 0.1em;
+        }
+
+        .dernier_evenement_date ul.menu_action li a
+        {
+            padding:0.2em;
+        }
+
+        .dernier_evenement_date ul.menu_action .fa-lg
+        {
+            font-size:1.1em;
+        }
+
+/* Précédent à gauche, suivant à droite ; un <span> vide tient la place du précédent en
+   première page. Liens rendus par EvenementRenderer::latestAddedListHtml(). */
+.latest-pagination
+{
+    display:flex;
+    justify-content:space-between;
+    padding:0.2em 0.3em 0.5em 0.3em;
+}
+
+    .latest-pagination a
+    {
+        display:inline-block;
+        padding:0.3em 0.7em;
+        border:1px solid #ddd;
+        border-radius:3px;
+        background:#fff;
+    }
+
+    .latest-pagination a:hover,
+    .latest-pagination a:focus
+    {
+        background:#f0f0f0;
     }
 
 
