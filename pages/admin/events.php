@@ -65,12 +65,12 @@ foreach (['terme', 'lieu', 'personne'] as $champ_filtre)
 }
 
 // Un administrateur régional ne voit que sa région ; le superadmin n'en a pas.
-$_SESSION['region_admin'] = '';
+$region_admin = '';
 if ($_SESSION['Sgroupe'] >= UserLevel::ADMIN && !empty($_SESSION['Sregion']))
 {
-    $_SESSION['region_admin'] = $_SESSION['Sregion'];
+    $region_admin = $_SESSION['Sregion'];
 }
-$filtres['region'] = $_SESSION['region_admin'];
+$filtres['region'] = $region_admin;
 $titre_region = $filtres['region'] !== '' ? " - " . $glo_regions[$filtres['region']] : '';
 
 $_SESSION['user_prefs_even_order_by'] ??= 'dateAjout';

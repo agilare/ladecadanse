@@ -17,18 +17,18 @@ if (!$authorization->checkGroup(UserLevel::ADMIN))
 }
 
 // admin by region : suspended
-//$_SESSION['region_admin'] = '';
+//$region_admin = '';
 //if ($_SESSION['Sgroupe'] >= UserLevel::ADMIN && !empty($_SESSION['Sregion']) && in_array($get['element'], ['lieu']))
 //{
-//    $_SESSION['region_admin'] = $_SESSION['Sregion'];
+//    $region_admin = $_SESSION['Sregion'];
 //}
 //
 //$sql_where_region = '';
 //$titre_region = '';
-//if (!empty($_SESSION['region_admin']))
+//if (!empty($region_admin))
 //{
-//    $sql_where_region = " WHERE region='".$connector->sanitize($_SESSION['region_admin'])."' ";
-//    $titre_region = " - ".$glo_regions[$_SESSION['region_admin']];
+//    $sql_where_region = " WHERE region='".$connector->sanitize($region_admin)."' ";
+//    $titre_region = " - ".$glo_regions[$region_admin];
 //}
 
 

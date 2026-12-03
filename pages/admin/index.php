@@ -18,9 +18,9 @@ if (!$authorization->checkGroup(UserLevel::ADMIN)) {
 	header("Location: /user/login.php"); die();
 }
 
-$_SESSION['region_admin'] = '';
+$region_admin = '';
 if ($_SESSION['Sgroupe'] >= UserLevel::ADMIN && !empty($_SESSION['Sregion'])) {
-    $_SESSION['region_admin'] = $_SESSION['Sregion'];
+    $region_admin = $_SESSION['Sregion'];
 }
 
 $sql_select = "SELECT
@@ -56,9 +56,9 @@ $page_results = $stmt->fetchAll(PDO::FETCH_GROUP);
 
 
 $sql_region = '';
-if (!empty($_SESSION['region_admin']))
+if (!empty($region_admin))
 {
-    $sql_region = " AND e.region='" . $connector->sanitize($_SESSION['region_admin']) . "'";
+    $sql_region = " AND e.region='" . $connector->sanitize($region_admin) . "'";
 }
 
 
@@ -200,8 +200,8 @@ require_once '../_header.inc.php';
 
     <?php endif; ?>
 
-    <?php if (!empty($_SESSION['region_admin'])) { ?>
-        <p><?php echo $glo_regions[$_SESSION['region_admin']]; ?></p>
+    <?php if (!empty($region_admin)) { ?>
+        <p><?php echo $glo_regions[$region_admin]; ?></p>
     <?php } ?>
 
     <h2 style="padding:0.4em 0">Événements ajoutés ces 3 derniers jours</h2>
