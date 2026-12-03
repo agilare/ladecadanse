@@ -228,7 +228,7 @@ include("../_header.inc.php");
                         <?= EvenementRenderer::recategorizeMenuHtml((int) $get['idE'], $tab_even['e_genre']) ?>
                     <?php endif; ?>
                     <?php if ($tab_even['e_statut'] != 'inactif' && isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::SUPERADMIN) : ?>
-                        <li><?= EvenementRenderer::unpublishLinkHtml((int) $get['idE'], $icone['depublier'] . '&nbsp;Dépublier', EvenementRenderer::UNPUBLISH_THEN_RELOAD) ?></li>
+                        <li><?= EvenementRenderer::unpublishLinkHtml((int) $get['idE'], $icone['depublier'] . '&nbsp;Dépublier', EvenementRenderer::UNPUBLISH_THEN_RELOAD) ?><?= EvenementRenderer::unpublishWithReasonMenuHtml((int) $get['idE']) ?></li>
                     <?php endif; ?>
                 <?php endif; ?>
             </ul>

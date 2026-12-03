@@ -1749,7 +1749,18 @@ ul.menu_action
     background: #f0f0f0;
 }
 
-/* Menu « Catégorie » de la modération : même popover, des boutons au lieu de liens */
+/* Flèche seule à droite de « Dépublier », qui ouvre les motifs : le padding lui donne la
+   cible que la largeur du glyphe ne donne pas */
+.calendar-export-wrapper .calendar-export-trigger.event-unpublish-reason-trigger
+{
+    min-width: 24px;
+    min-height: 24px;
+    padding: 0.2em 0.5em;
+    margin-left: 0.1em;
+    vertical-align: middle;
+}
+
+/* Menus « Catégorie » et motifs de dépublication de la modération : même popover, des boutons au lieu de liens */
 .calendar-export-wrapper ul.event-recategorize-menu li button
 {
     display: block;
@@ -1784,7 +1795,7 @@ ul.menu_action
     pointer-events: none;
 }
 
-.calendar-export-wrapper ul.event-recategorize-menu--busy li:has(.btn_event_recategorize--pending)
+.calendar-export-wrapper ul.event-recategorize-menu--busy li:has(.btn_event_recategorize--pending, .btn_event_unpublish_notify--pending)
 {
     opacity: 1;
 }

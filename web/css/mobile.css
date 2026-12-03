@@ -611,6 +611,14 @@ td.lieu_actions_evenement .calendar-export-trigger
     padding: 0.6em 1em;
 }
 
+/* la flèche des motifs de dépublication : 44px de cible pour le doigt */
+ul.menu_actions_evenement .calendar-export-wrapper .calendar-export-trigger.event-unpublish-reason-trigger
+{
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.5em 0.8em;
+}
+
 /* un clic y vaut validation, mail à l'auteur compris : des cibles assez hautes pour le doigt */
 .calendar-export-wrapper ul.event-recategorize-menu li button
 {

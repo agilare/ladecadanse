@@ -954,7 +954,7 @@ const TimeEstimate = {
     }
 };
 
-const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication', accept: 'acceptation', recategorize: 'modification de la catégorie' };
+const EVENT_ACTION_LABELS = { delete: 'suppression', unpublish: 'dépublication', accept: 'acceptation', recategorize: 'modification de la catégorie', 'unpublish-notify': 'dépublication avec motif' };
 
 /**
  * used in pages evenement-agenda, index, lieu, organisateur
@@ -1072,6 +1072,37 @@ export const Events = {
                 });
         });
 
+        // Motifs attenants à « Dépublier » : dépublication et mail chez un tiers, d'où la
+        // confirmation, que le menu « Catégorie » n'a pas. Même retour que lui : message en
+        // session, page rechargée.
+        $content.on('click', '.btn_event_unpublish_notify', function requestEventUnpublishNotify()
+        {
+            const btn = this;
+            const menu = btn.closest('.event-unpublish-reason-menu');
+
+            if (menu.classList.contains('event-recategorize-menu--busy')
+                || !confirm(`Dépublier cet événement et envoyer à l'auteur le motif « ${btn.textContent.trim()} » ?`))
+            {
+                return;
+            }
+
+            menu.classList.add('event-recategorize-menu--busy');
+            menu.setAttribute('aria-busy', 'true');
+            btn.classList.add('btn_event_unpublish_notify--pending');
+            btn.insertAdjacentHTML('beforeend', ' <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>');
+
+            Events.requestAction('unpublish-notify', menu.dataset.id, menu.dataset.token, { motif: btn.dataset.motif })
+                .then(() => window.location.reload())
+                .catch(function unpublishNotifyFailed(error)
+                {
+                    menu.classList.remove('event-recategorize-menu--busy');
+                    menu.removeAttribute('aria-busy');
+                    btn.classList.remove('btn_event_unpublish_notify--pending');
+                    btn.querySelector('.fa-spinner')?.remove();
+                    alert(`Erreur : ${error.message}`);
+                });
+        });
+
         $content.on('click', '#js-event-delete-btn', function confirmEventDel()
         {
             return confirm('Voulez-vous vraiment supprimer cet événement ?');
@@ -1082,7 +1113,7 @@ export const Events = {
      * Demande l'action à event/actions.php, qui n'accepte que POST avec le jeton CSRF de la
      * session : les liens le portent dans data-token. Tout part dans le corps, rien dans l'url.
      *
-     * @param {string} action 'delete', 'unpublish', 'accept' ou 'recategorize'
+     * @param {string} action 'delete', 'unpublish', 'accept', 'recategorize' ou 'unpublish-notify'
      * @param {number} eventId
      * @param {string|undefined} token absent d'une page rendue avant que les liens le portent
      * @param {Object<string, string>} extraFields champs propres à l'action

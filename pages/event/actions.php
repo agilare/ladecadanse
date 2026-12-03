@@ -1,8 +1,8 @@
 <?php
 /**
- * Supprime, dépublie, accepte ou change de catégorie un événement, à la demande des liens
- * « Supprimer », « Dépublier » et « Accepter » et du menu « Catégorie » (Events dans
- * web/js/global.js).
+ * Supprime, dépublie (avec ou sans motif envoyé à l'auteur), accepte ou change de catégorie
+ * un événement, à la demande des liens « Supprimer », « Dépublier » et « Accepter », du menu
+ * des motifs de dépublication et du menu « Catégorie » (Events dans web/js/global.js).
  *
  * POST seulement, avec le jeton CSRF de la session, que ces liens portent dans data-token.
  * En GET, un simple lien ou une redirection depuis un site tiers suffirait à déclencher
@@ -292,6 +292,88 @@ if ($post['action'] == 'accept' && !empty($post['id']))
 
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['accepted' => $accepted, 'notified' => $notified]);
+    die();
+}
+
+// Motifs attenants à « Dépublier » (EvenementRenderer::unpublishWithReasonMenuHtml()) :
+// dépublie l'événement et envoie à l'auteur le mail de event/edit.php réduit au motif
+// choisi. Réservé, comme le fieldset « E-mail à l'auteur » de ce formulaire, aux
+// administrateurs.
+if ($post['action'] == 'unpublish-notify' && !empty($post['id']))
+{
+    if ($_SESSION['Sgroupe'] > UserLevel::ADMIN)
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 403 Forbidden");
+        die();
+    }
+
+    // 422 et non 400, que le script lit comme un jeton refusé
+    $motif = (string) ($_POST['motif'] ?? '');
+    if (!array_key_exists($motif, EvenementRenderer::UNPUBLISH_REASONS))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 422 Unprocessable Entity");
+        die();
+    }
+
+    $stmt = $connectorPdo->prepare("SELECT titre, dateEvenement, dateAjout, idPersonne, user_email FROM evenement WHERE idEvenement = ?");
+    $stmt->execute([(int) $post['id']]);
+    $event = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (empty($event))
+    {
+        header($_SERVER["SERVER_PROTOCOL"] . " 404 Not Found");
+        die();
+    }
+
+    // La condition sur le statut rend l'action atomique : de deux clics concurrents, ou d'un
+    // clic sur une page périmée, un seul dépublie — et un seul envoie le mail.
+    $stmt = $connectorPdo->prepare("UPDATE evenement SET statut = 'inactif' WHERE idEvenement = ? AND statut != 'inactif'");
+    $stmt->execute([(int) $post['id']]);
+    $unpublished = $stmt->rowCount() === 1;
+    $notified = false;
+
+    if (!$unpublished)
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['unpublished' => false, 'notified' => false]);
+        die();
+    }
+
+    $flash_msg = "L'événement a été dépublié.";
+    $recipient = Personne::resolveNotifiableAuthor((int) $event['idPersonne'], $event['user_email']);
+
+    if ($recipient === null)
+    {
+        $flash_msg .= " L'auteur n'a pas été notifié : pas d'adresse connue, ou compte de l'équipe.";
+    }
+    else
+    {
+        $notified = (new AuteurNotifier($tplEngine, new Mailing()))->notify(
+            $recipient['email'],
+            $recipient['name'],
+            $event['titre'],
+            $event['dateEvenement'],
+            $event['dateAjout'] ?? '',
+            $site_full_url . "event/evenement.php?idE=" . (int) $post['id'],
+            $_SESSION['Semail'] ?? EMAIL_ADMIN,
+            $_SESSION['user'] ?? '',
+            [$motif],
+            '',
+            $glo_motifs_notification_auteur
+        );
+
+        // les messages flash sont rendus sans échappement : le libellé est échappé ici
+        $flash_msg .= $notified
+            ? " Le motif « " . sanitizeForHtml(EvenementRenderer::UNPUBLISH_REASONS[$motif]) . " » a été envoyé à l'auteur."
+            : " L'envoi du message à l'auteur a échoué.";
+    }
+
+    $_SESSION['evenement-edit_flash_msg'] = $flash_msg;
+
+    $logger->info('[evenement-unpublish-notify]', ['idE' => (int) $post['id'], 'motif' => $motif, 'notified' => (int) $notified, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['unpublished' => true, 'notified' => $notified]);
     die();
 }
 

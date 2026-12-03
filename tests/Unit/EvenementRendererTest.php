@@ -205,6 +205,34 @@ final class EvenementRendererTest extends Unit
     }
 
     /**
+     * Le menu des motifs de dépublication propose chaque motif présent dans le catalogue qui
+     * donne le texte du mail, et porte l'identifiant et le jeton qu'event/actions.php exige.
+     */
+    public function testUnpublishWithReasonMenuHtmlProposeLesMotifsDuCatalogue(): void
+    {
+        // config.php ne s'inclut pas ici (constantes déjà définies) : on y cherche les clés
+        $config = (string) file_get_contents(dirname(__DIR__, 2) . '/app/config.php');
+        unset($_SESSION['token']);
+
+        try
+        {
+            $html = EvenementRenderer::unpublishWithReasonMenuHtml(42);
+
+            $this->assertStringContainsString('data-id="42" data-token="' . $_SESSION['token'] . '"', $html);
+
+            foreach (EvenementRenderer::UNPUBLISH_REASONS as $motif => $label)
+            {
+                $this->assertMatchesRegularExpression("/^\\s*'" . $motif . "'\\s*=>/m", $config);
+                $this->assertStringContainsString('data-motif="' . $motif . '">' . sanitizeForHtml($label) . '<', $html);
+            }
+        }
+        finally
+        {
+            unset($_SESSION['token']);
+        }
+    }
+
+    /**
      * Le menu « Catégorie » propose les catégories ouvertes à la saisie, désactive celle de
      * l'événement et porte ce qu'event/actions.php exige : l'identifiant et le jeton.
      */

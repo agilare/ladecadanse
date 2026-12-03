@@ -224,6 +224,47 @@ class EvenementRenderer
     }
 
     /**
+     * Motifs du menu attenant à « Dépublier » (unpublishWithReasonMenuHtml()) : clé du
+     * catalogue $glo_motifs_notification_auteur, qui donne le texte du mail => libellé du menu.
+     * L'action `unpublish-notify` d'event/actions.php n'accepte que ces clés.
+     */
+    public const UNPUBLISH_REASONS = [
+        'depublie_charte'  => 'Infraction à la charte',
+        'depublie_doublon' => "Déjà dans l'agenda",
+    ];
+
+    /**
+     * Flèche à droite du lien « Dépublier », qui ouvre la liste des motifs : un clic sur un
+     * motif, confirmé, dépublie l'événement et envoie à l'auteur le mail de event/edit.php
+     * réduit à ce motif. Traité par Events.init() dans web/js/global.js, puis par l'action
+     * `unpublish-notify` de event/actions.php, qui revérifie les droits.
+     *
+     * Même popover et mêmes styles que le menu « Catégorie » (recategorizeMenuHtml()), d'où
+     * la classe event-recategorize-menu.
+     */
+    public static function unpublishWithReasonMenuHtml(int $idEvenement): string
+    {
+        $menuId = 'event-unpublish-reason-menu-' . $idEvenement;
+
+        $items = '';
+        foreach (self::UNPUBLISH_REASONS as $motif => $label)
+        {
+            $items .= '<li><button type="button" class="btn_event_unpublish_notify" data-motif="' . sanitizeForHtml($motif) . '">'
+                . sanitizeForHtml($label) . '</button></li>';
+        }
+
+        // un <span> : la flèche se pose dans le <li> du lien « Dépublier », pour lui rester collée
+        return '<span class="calendar-export-wrapper">'
+            . '<button type="button" class="calendar-export-trigger event-unpublish-reason-trigger" popovertarget="' . $menuId . '"'
+            . ' title="Dépublier avec un motif envoyé à l\'auteur" aria-label="Dépublier avec un motif envoyé à l\'auteur">'
+            . '<i class="fa fa-caret-down fa-lg" aria-hidden="true"></i></button>'
+            . '<ul id="' . $menuId . '" class="calendar-export-menu event-recategorize-menu event-unpublish-reason-menu" popover'
+            . ' data-id="' . $idEvenement . '" data-token="' . SecurityToken::getToken() . '">'
+            . $items
+            . '</ul></span>';
+    }
+
+    /**
      * Colonne « par » des listes d'administration : le lien vers la fiche de l'auteur.
      *
      * Un événement peut n'avoir aucun auteur — le formulaire public accepte les propositions
