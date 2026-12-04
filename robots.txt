@@ -112,6 +112,10 @@ Disallow: /
 User-agent: jscrawler
 Disallow: /
 
+# Repérés dans le monitoring de novembre 2026 — 41 596 pages, outil SEO
+User-agent: HaloBot
+Disallow: /
+
 
 # ============================================================================
 #  ENTRAÎNEMENT DES IA — décision éditoriale, pas technique.
@@ -131,6 +135,8 @@ Disallow: /
 User-agent: anthropic-ai
 Disallow: /
 User-agent: PerplexityBot
+Disallow: /
+User-agent: ElevenlabsCrawler
 Disallow: /
 
 
