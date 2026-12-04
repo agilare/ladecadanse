@@ -49,6 +49,24 @@
     max-width: 90%;
 }
 
+/* Bouton « retour à l'agenda » accolé à « Événement suivant » : même fond, un filet
+   les sépare pour qu'ils se lisent comme deux boutons distincts */
+.event-footer-navigation
+{
+    display: flex;
+}
+
+.event-footer-navigation a:not(:last-child)
+{
+    border-right: 1px solid #ccc;
+    border-radius: 3px 0 0 3px;
+}
+
+.event-footer-navigation a + a
+{
+    border-radius: 0 3px 3px 0;
+}
+
 #entete_contenu ul#menu_actions
 {
     float:right;

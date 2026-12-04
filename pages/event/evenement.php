@@ -196,10 +196,6 @@ include("../_header.inc.php");
         <div id="entete_contenu_titre" <?php if ($tab_even['e_dateEvenement'] < $glo_auj) { echo ' class="ancien"'; } ?>>
             <?php // la catégorie visible, et non celle de la base : la fiche est publique ?>
             <span class="category"><?= sanitizeForHtml($translator->get("event-category-" . EventCategory::visible($tab_even['e_genre'], EventCategory::isEnabled()))); ?></span>, <a href="/index.php?courant=<?= $tab_even['e_dateEvenement'] ?>"><abbr class="dtstart" title="<?= sanitizeForHtml(EvenementRenderer::dtstartIso($tab_even['e_dateEvenement'], $tab_even['e_horaire_debut'])) ?>"><?= DateHelper::isoToFr($tab_even['e_dateEvenement'], 'annee') ?></abbr></a>
-            <?php // POC réservé aux admins : retour à l'événement dans l'agenda du jour, par son ancre ?>
-            <?php if (isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::ADMIN) : ?>
-                <a href="/index.php?courant=<?= $tab_even['e_dateEvenement'] ?>#event-<?= (int) $get['idE'] ?>" title="Voir cet événement dans l'agenda" aria-label="Voir cet événement dans l'agenda"><i class="fa fa-arrow-left" aria-hidden="true"></i></a>
-            <?php endif; ?>
         </div>
 
         <?php if (0) : // !empty($events_siblings[0]) ?>
@@ -339,10 +335,17 @@ include("../_header.inc.php");
 
     </article>
 
-    <?php if (!empty($events_siblings[1])) : ?>
+    <?php // POC réservé aux admins : retour à l'événement dans l'agenda du jour, par son ancre
+    $showAgendaLink = isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::ADMIN; ?>
+    <?php if (!empty($events_siblings[1]) || $showAgendaLink) : ?>
     <div id="footer_navigation">
-        <div class="entete_contenu_navigation" style="float:left">
+        <div class="entete_contenu_navigation event-footer-navigation" style="float:left">
+            <?php if ($showAgendaLink) : ?>
+            <a href="/index.php?courant=<?= $tab_even['e_dateEvenement'] ?>#event-<?= (int) $get['idE'] ?>" class="event-agenda-link" title="Voir cet événement dans l'agenda" aria-label="Voir cet événement dans l'agenda"><i class="fa fa-arrow-left" style="font-size: 1.2em;" aria-hidden="true"></i></a>
+            <?php endif; ?>
+            <?php if (!empty($events_siblings[1])) : ?>
             <a href="/event/evenement.php?idE=<?= (int)$events_siblings[1]['idEvenement'] ?>" rel="next nofollow"><span class="event-navig-link"><i class="fa fa-arrow-down" style="font-size: 1.2em;"></i>&nbsp;Événement suivant&nbsp;:&nbsp;<i><?= sanitizeForHtml($events_siblings[1]['titre']) ?></i></span></a>
+            <?php endif; ?>
         </div>
         <div class="spacer"><!-- --></div>
     </div>
