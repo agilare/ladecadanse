@@ -228,6 +228,7 @@ $stmt = $connectorPdo->prepare("SELECT
   e.idEvenement as e_idEvenement,
   e.idPersonne AS e_idPersonne,
   e.titre as e_titre,
+  e.genre AS e_genre,
   e.dateEvenement as e_dateEvenement,
   e.horaire_fin AS e_horaire_fin,
   e.dateAjout as e_dateAjout,

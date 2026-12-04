@@ -530,6 +530,14 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
             font-size:1.1em;
         }
 
+        /* $iconeEditer est une image fixée à 16px, plus haute que les glyphes voisins
+           ramenés à 1.1em : elle prend leur hauteur. */
+        .dernier_evenement_date ul.menu_action li img
+        {
+            width:auto;
+            height:1.1em;
+        }
+
 /* Précédent à gauche, suivant à droite ; un <span> vide tient la place du précédent en
    première page. Liens rendus par EvenementRenderer::latestAddedListHtml(). */
 .latest-pagination

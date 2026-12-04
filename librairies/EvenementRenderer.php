@@ -582,10 +582,10 @@ class EvenementRenderer
     }
 
     /** Événements par page de la liste « Derniers événements ajoutés » de l'accueil. */
-    public const LATEST_ADDED_PER_PAGE = 10;
+    public const LATEST_ADDED_PER_PAGE = 8;
 
-    /** Profondeur maximale de cette liste : au-delà, l'agenda et la recherche prennent le relais. */
-    public const LATEST_ADDED_MAX_PAGES = 10;
+    /** Profondeur maximale de cette liste (96 événements) : au-delà, l'agenda et la recherche prennent le relais. */
+    public const LATEST_ADDED_MAX_PAGES = 12;
 
     /** Longueur au-delà de laquelle un titre de cette liste est coupé, au mot. */
     public const LATEST_ADDED_TITLE_MAX_CHARS = 40;
@@ -623,7 +623,7 @@ class EvenementRenderer
                 <figure class="flyer"><?= self::mainFigureHtml($tab_even['e_flyer'], $tab_even['e_image'], $titre, 60) ?></figure>
 
                 <div class="texte">
-                    <h3><a href="/event/evenement.php?idE=<?= $idE ?>"<?php if ($titreCourt !== $titre) : ?> title="<?= sanitizeForHtml($titre) ?>"<?php endif; ?>><?= self::titreSelonStatutHtml($titreCourt, $tab_even['e_statut']) ?><?= $titreCourt !== $titre ? '…' : '' ?></a></h3>
+                    <h3><a href="/event/evenement.php?idE=<?= $idE ?>" title="<?= sanitizeForHtml($titre . ' (' . Evenement::categoryLabel($tab_even['e_genre'] ?? null) . ')') ?>"><?= self::titreSelonStatutHtml($titreCourt, $tab_even['e_statut']) ?><?= $titreCourt !== $titre ? '…' : '' ?></a></h3>
                     <span><?= Lieu::getLinkNameHtml($even_lieu['nom'], $even_lieu['idLieu'], $even_lieu['salle']) ?></span>
 
                     <div class="dernier_evenement_date">
