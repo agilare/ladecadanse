@@ -34,6 +34,15 @@ final class BotMonitorTest extends Unit
         $this->assertSame(BotMonitor::FAMILY_OTHER_BOT, BotMonitor::detectBotFamily('Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/126.0.0.0 Safari/537.36'));
     }
 
+    public function testProductDeclaredAsCompatibleIsABot(): void
+    {
+        $this->assertSame(BotMonitor::FAMILY_OTHER_BOT, BotMonitor::detectBotFamily('Mozilla/5.0 (compatible; NoctiPulse/0.1; +https://noctipulse.app)'));
+        $this->assertSame(BotMonitor::FAMILY_OTHER_BOT, BotMonitor::detectBotFamily('Mozilla/5.0 (compatible; BestWayCatalogueAudit/1.0)'));
+        // les navigateurs qui ont employé cette forme
+        $this->assertNull(BotMonitor::detectBotFamily('Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.1; Trident/6.0)'));
+        $this->assertNull(BotMonitor::detectBotFamily('Mozilla/5.0 (compatible; Konqueror/4.5; Linux) KHTML/4.5.5 (like Gecko)'));
+    }
+
     public function testKnownFamilies(): void
     {
         $this->assertSame('Google', BotMonitor::detectBotFamily('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'));

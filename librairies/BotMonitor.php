@@ -92,6 +92,13 @@ class BotMonitor
         '~(bot|crawl|spider|scrap|slurp|curl|wget|python-requests|python-urllib|go-http-client|java/|libwww|httpclient|headless)~';
 
     /**
+     * Produit déclaré dans « (compatible; Nom/x.y » : la forme qu'adoptent les robots, même
+     * quand leur nom ne contient aucun mot de robot (NoctiPulse, BestWayCatalogueAudit…).
+     * Seuls Internet Explorer (« compatible; MSIE 9.0 ») et Konqueror s'en servaient aussi.
+     */
+    private const DECLARED_PRODUCT_PATTERN = '~\(compatible; (?!msie |konqueror/)[^;)\s]+/~';
+
+    /**
      * Signature d'un navigateur : tous commencent par « Mozilla/ » depuis vingt ans, Opera
      * excepté dans ses vieilles versions. Un User-Agent qui ne commence pas ainsi est un
      * programme, quoi qu'il dise d'autre.
@@ -183,7 +190,7 @@ class BotMonitor
             }
         }
 
-        if (preg_match(self::BOT_GENERIC_PATTERN, $ua)) {
+        if (preg_match(self::BOT_GENERIC_PATTERN, $ua) || preg_match(self::DECLARED_PRODUCT_PATTERN, $ua)) {
             return self::FAMILY_OTHER_BOT;
         }
 
