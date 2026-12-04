@@ -115,6 +115,9 @@ Disallow: /
 # Repérés dans le monitoring de novembre 2026 — 41 596 pages, outil SEO
 User-agent: HaloBot
 Disallow: /
+# ~86 000 pages sur Google Cloud, se déguise en navigateurs sur la plupart de ses requêtes
+User-agent: CorsairBot
+Disallow: /
 
 
 # ============================================================================
