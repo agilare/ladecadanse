@@ -448,6 +448,13 @@ if ($formulaire_poste)
 		$verif->setErreur("genre", "Cette catégorie n'est pas valable");
 	}
 
+	// Without a checked radio (e.g. an ACTOR editing a "propose" event, whose radio is hidden),
+	// no statut is posted and the non-strict sql_mode stored '' in the enum column
+	if ($est_connecte && !array_key_exists((string) $champs['statut'], Evenement::$statuts_evenement))
+	{
+		$verif->setErreur("statut", "Veuillez choisir un statut");
+	}
+
 	$verif->valider($champs['titre'], "titre", "texte", 1, 80, 1);
 
 	$verif->valider($champs['nomLieu'], "nomLieu", "texte", 1, 80, 0);
