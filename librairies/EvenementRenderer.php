@@ -581,12 +581,6 @@ class EvenementRenderer
         return '<a href="#" class="js-favorite-toggle favorite-btn' . ($isFavorite ? ' is-favorite' : '') . '" data-event-id="' . $idEvenement . '" title="' . $title . '"><i class="fa ' . $icon . ' fa-lg"></i>' . $labelHtml . '</a>';
     }
 
-    /** Événements par page de la liste « Derniers événements ajoutés » de l'accueil. */
-    public const LATEST_ADDED_PER_PAGE = 8;
-
-    /** Profondeur maximale de cette liste (96 événements) : au-delà, l'agenda et la recherche prennent le relais. */
-    public const LATEST_ADDED_MAX_PAGES = 12;
-
     /** Longueur au-delà de laquelle un titre de cette liste est coupé, au mot. */
     public const LATEST_ADDED_TITLE_MAX_CHARS = 40;
 

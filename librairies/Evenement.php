@@ -155,6 +155,76 @@ class Evenement
         return trim((string) $collapsed);
     }
 
+    /** Événements par page de la liste « Derniers événements ajoutés » de l'accueil. */
+    public const int LATEST_ADDED_PER_PAGE = 8;
+
+    /** Profondeur maximale de cette liste (96 événements) : au-delà, l'agenda et la recherche prennent le relais. */
+    public const int LATEST_ADDED_MAX_PAGES = 12;
+
+    /**
+     * Numéro de page de cette liste lu dans une requête, ramené entre 1 et LATEST_ADDED_MAX_PAGES.
+     */
+    public static function latestAddedPageFromQuery(mixed $value): int
+    {
+        return is_string($value) ? max(1, min(self::LATEST_ADDED_MAX_PAGES, (int) $value)) : 1;
+    }
+
+    /**
+     * Une page des derniers événements ajoutés, pour l'accueil et pour son chargement AJAX.
+     *
+     * Un résultat de plus que la page est lu pour savoir s'il existe une page suivante,
+     * plutôt qu'un COUNT(*) sur toute la table à chaque affichage de l'accueil.
+     *
+     * @return array{events: array<array<string, mixed>>, hasNext: bool}
+     */
+    public static function fetchLatestAdded(int $page): array
+    {
+        global $connectorPdo;
+
+        $stmt = $connectorPdo->prepare("SELECT
+          e.idEvenement AS e_idEvenement,
+          e.idPersonne AS e_idPersonne,
+          e.titre AS e_titre,
+          e.genre AS e_genre,
+          e.dateEvenement AS e_dateEvenement,
+          e.horaire_fin AS e_horaire_fin,
+          e.dateAjout AS e_dateAjout,
+          e.idLieu AS e_idLieu,
+          e.idSalle AS e_idSalle,
+          e.nomLieu AS e_nomLieu,
+          e.adresse AS e_adresse,
+          e.quartier AS e_quartier,
+          loc.localite AS e_localite,
+          e.urlLieu AS e_urlLieu,
+          e.flyer AS e_flyer,
+          e.image AS e_image,
+          e.statut AS e_statut,
+          l.nom AS l_nom,
+          l.adresse AS l_adresse,
+          l.quartier AS l_quartier,
+          l.URL AS l_URL,
+          lloc.localite AS lloc_localite,
+          s.nom AS s_nom
+        FROM evenement e
+        LEFT JOIN lieu l ON e.idLieu = l.idLieu
+        LEFT JOIN localite lloc ON l.localite_id = lloc.id
+        LEFT JOIN salle s ON e.idSalle = s.idSalle
+        JOIN localite loc ON e.localite_id = loc.id
+        WHERE e.statut NOT IN ('inactif', 'propose')
+        ORDER BY e.dateAjout DESC
+        LIMIT :limit OFFSET :offset");
+
+        $stmt->bindValue(':limit', self::LATEST_ADDED_PER_PAGE + 1, \PDO::PARAM_INT);
+        $stmt->bindValue(':offset', ($page - 1) * self::LATEST_ADDED_PER_PAGE, \PDO::PARAM_INT);
+        $stmt->execute();
+        $events = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        return [
+            'events' => array_slice($events, 0, self::LATEST_ADDED_PER_PAGE),
+            'hasNext' => count($events) > self::LATEST_ADDED_PER_PAGE && $page < self::LATEST_ADDED_MAX_PAGES,
+        ];
+    }
+
     public static function findSimilarEvenements(
         string $titre,
         int $idLieu,

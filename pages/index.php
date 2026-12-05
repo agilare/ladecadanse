@@ -212,60 +212,9 @@ if (!empty($tab_events_today_ids))
     }
 }
 
-/*
- * Derniers événements ajoutés, par pages et sur LATEST_ADDED_MAX_PAGES pages au plus. Un
- * résultat de plus que la page est lu pour savoir s'il existe une page suivante, plutôt
- * qu'un COUNT(*) sur toute la table à chaque affichage de l'accueil.
- */
-$latest_page = 1;
-if ($is_courant_today && isset($_GET['latest_page']) && is_string($_GET['latest_page']))
-{
-    $latest_page = max(1, min(EvenementRenderer::LATEST_ADDED_MAX_PAGES, (int) $_GET['latest_page']));
-}
-
-$stmt = $connectorPdo->prepare("SELECT
-
-  e.idEvenement as e_idEvenement,
-  e.idPersonne AS e_idPersonne,
-  e.titre as e_titre,
-  e.genre AS e_genre,
-  e.dateEvenement as e_dateEvenement,
-  e.horaire_fin AS e_horaire_fin,
-  e.dateAjout as e_dateAjout,
-  e.idLieu AS e_idLieu,
-  e.idSalle AS e_idSalle,
-  e.nomLieu AS e_nomLieu,
-  e.adresse AS e_adresse,
-  e.quartier AS e_quartier,
-  loc.localite AS e_localite,
-  e.urlLieu AS e_urlLieu,
-  e.flyer e_flyer,
-  e.image e_image,
-  e.statut e_statut,
-
-  l.nom AS l_nom,
-  l.adresse AS l_adresse,
-  l.quartier AS l_quartier,
-  l.URL AS l_URL    ,
-  lloc.localite AS lloc_localite,
-
-  s.nom AS s_nom
-
-FROM evenement e
-LEFT JOIN lieu l ON e.idLieu = l.idLieu
-LEFT JOIN localite lloc ON l.localite_id = lloc.id
-LEFT JOIN salle s ON e.idSalle = s.idSalle
-JOIN localite loc on e.localite_id = loc.id
-WHERE $sql_even_in_status_and_region_clause ORDER BY e.dateAjout DESC LIMIT :limit OFFSET :offset");
-
-$stmt->bindValue(':limit', EvenementRenderer::LATEST_ADDED_PER_PAGE + 1, PDO::PARAM_INT);
-$stmt->bindValue(':offset', ($latest_page - 1) * EvenementRenderer::LATEST_ADDED_PER_PAGE, PDO::PARAM_INT);
-$stmt->execute(); // $sql_even_in_status_and_region_params
-
-$tab_latest_events = $stmt->fetchAll(PDO::FETCH_ASSOC);
-$latest_has_next = count($tab_latest_events) > EvenementRenderer::LATEST_ADDED_PER_PAGE
-    && $latest_page < EvenementRenderer::LATEST_ADDED_MAX_PAGES;
-$tab_latest_events = array_slice($tab_latest_events, 0, EvenementRenderer::LATEST_ADDED_PER_PAGE);
+// derniers événements ajoutés : la colonne n'est affichée que le jour courant
+$latest_page = Evenement::latestAddedPageFromQuery($_GET['latest_page'] ?? null);
+$latest_added = $is_courant_today ? Evenement::fetchLatestAdded($latest_page) : ['events' => [], 'hasNext' => false];
 
 $stmt = null;
 
@@ -524,7 +473,7 @@ include("_header.inc.php");
             <h2>Derniers événements ajoutés</h2>
 
             <div id="derniers_evenements">
-                <?= EvenementRenderer::latestAddedListHtml($tab_latest_events, $latest_page, $latest_has_next, $authorization) ?>
+                <?= EvenementRenderer::latestAddedListHtml($latest_added['events'], $latest_page, $latest_added['hasNext'], $authorization) ?>
             </div> <!-- Fin derniers_evenements -->
 
         </section> <!-- fin dernieres -->

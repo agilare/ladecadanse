@@ -538,6 +538,13 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
             height:1.1em;
         }
 
+/* page suivante en cours de chargement (LatestAdded, global.js) */
+#derniers_evenements[aria-busy="true"]
+{
+    opacity:0.5;
+    transition:opacity 0.15s;
+}
+
 /* Précédent à gauche, suivant à droite ; un <span> vide tient la place du précédent en
    première page. Liens rendus par EvenementRenderer::latestAddedListHtml(). */
 .latest-pagination

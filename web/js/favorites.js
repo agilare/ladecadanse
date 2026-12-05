@@ -230,6 +230,13 @@ export const Favorites =
 
         // délégué au document et non à #contenu : la colonne « Derniers événements ajoutés »
         // de l'accueil, qui porte aussi des marque-pages, est hors de #contenu
+        // des boutons injectés après le chargement (pagination AJAX des derniers ajouts)
+        // reçoivent leur état comme ceux du rendu initial
+        document.addEventListener('ladecadanse:content-inserted', function ()
+        {
+            self._hydrateButtons();
+        });
+
         $(document).on('click', '.js-favorite-toggle', async function (e)
         {
             e.preventDefault();

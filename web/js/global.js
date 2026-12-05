@@ -18,6 +18,7 @@ export const AppGlobal =
         TimeEstimate.init();
         HomePage.init();
         Calendar.init();
+        LatestAdded.init();
         Shortcuts.init();
         Mouseless.init();
     },
@@ -1193,6 +1194,69 @@ const HomePage =
 };
 
 
+
+/*
+ * Pagination de la colonne « Derniers événements ajoutés » de l'accueil sans recharger la page :
+ * le fragment rendu par EvenementRenderer::latestAddedListHtml() remplace le contenu du
+ * conteneur. Le lien garde son href, suivi tel quel sans JS ou si la requête échoue.
+ * L'événement `ladecadanse:content-inserted` permet aux autres modules (favoris) de traiter
+ * les éléments injectés.
+ */
+const LatestAdded =
+{
+    init : function bindLatestAddedPagination()
+    {
+        const $container = $('#derniers_evenements');
+        if ($container.length === 0)
+        {
+            return;
+        }
+
+        $container.on('click', '.latest-pagination a[data-page]', function handleLatestAddedNav(e)
+        {
+            e.preventDefault();
+            if ($container.attr('aria-busy') === 'true')
+            {
+                return;
+            }
+            LatestAdded.loadPage($container[0], $(this).data('page'), this.href);
+        });
+    },
+
+    loadPage : function fetchAndReplaceLatestAdded(container, page, fallbackUrl)
+    {
+        container.setAttribute('aria-busy', 'true');
+
+        fetch(`/event/latest-added.php?page=${encodeURIComponent(page)}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function handleResponse(response)
+            {
+                if (!response.ok)
+                {
+                    throw new Error('Network response was not ok');
+                }
+                return response.text();
+            })
+            .then(function replaceLatestAddedHtml(html)
+            {
+                container.innerHTML = html;
+                container.removeAttribute('aria-busy');
+                container.dispatchEvent(new CustomEvent('ladecadanse:content-inserted', { bubbles: true }));
+
+                // le clic se fait au pied de la liste : on ramène son début à l'écran
+                const section = document.getElementById('latests_events') || container;
+                if (section.getBoundingClientRect().top < 0)
+                {
+                    section.scrollIntoView({ block: 'start' });
+                }
+            })
+            .catch(function fallbackToFullNavigation()
+            {
+                window.location.href = fallbackUrl;
+            });
+    }
+};
 
 const Calendar =
 {
