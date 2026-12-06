@@ -563,10 +563,10 @@ final class EvenementRendererTest extends Unit
         $html = EvenementRenderer::timeStatusHtml($status);
 
         $this->assertStringContainsString('value="35"', $html);
-        $this->assertStringContainsString('aria-label="En cours, 35 % écoulés — fin inconnue, estimée à 00:00"', $html);
+        $this->assertStringContainsString('aria-label="En cours, 35 % écoulés — fin inconnue, estimée vers 00:00"', $html);
         $this->assertStringContainsString(
             '<button type="button" class="even-time-estimated js-even-time-estimate"'
-                . ' data-estimate="Fin inconnue, estimée à 00:00" aria-label="Fin inconnue, estimée à 00:00">'
+                . ' data-estimate="Fin inconnue, estimée vers 00:00" aria-label="Fin inconnue, estimée vers 00:00">'
                 . '<i class="fa fa-question-circle" aria-hidden="true"></i></button>',
             $html
         );

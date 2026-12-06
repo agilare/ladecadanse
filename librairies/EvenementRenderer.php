@@ -850,7 +850,7 @@ class EvenementRenderer
         }
 
         $estimation = $status->endEstimated
-            ? 'fin inconnue, estimée à ' . mb_substr((string) $status->end, 11, 5)
+            ? 'fin inconnue, estimée vers ' . mb_substr((string) $status->end, 11, 5)
             : null;
 
         $title = ($termine ? 'Terminé' : ($restant !== null ? 'En cours, fin dans ' . $restant : 'En cours, ' . $status->label . ' écoulés'))
