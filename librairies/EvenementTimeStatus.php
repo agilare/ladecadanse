@@ -49,16 +49,33 @@ final class EvenementTimeStatus
 
     /**
      * Genres où l'on ne rejoint pas une séance commencée : la salle est noire, la porte fermée.
-     * Passé TOO_LATE_AFTER_START_MINUTES, la carte pâlit ; faute d'horaire de fin, la séance
-     * dure SEANCE_ESTIMATED_DURATION_MINUTES.
+     * Passé TOO_LATE_AFTER_START_MINUTES, la carte pâlit.
      */
     private const array GENRES_SEANCE = ['cinéma', 'théâtre'];
 
     /** Retard au-delà duquel une séance est considérée hors d'atteinte, en minutes. */
     private const int TOO_LATE_AFTER_START_MINUTES = 60;
 
-    /** Durée prêtée à une séance dont l'horaire de fin manque, en minutes. */
-    private const int SEANCE_ESTIMATED_DURATION_MINUTES = 120;
+    /**
+     * Durée prêtée à un événement dont l'horaire de fin manque, par genre puis par heure de début :
+     * genre => [heure de début à partir de laquelle la durée s'applique => minutes].
+     *
+     * Médianes des durées saisies en prod (décembre 2026), arrondies ; pour les fêtes et les
+     * concerts, mesurées depuis la création de la catégorie « concerts » (2026-09-12), qui les
+     * confondait auparavant. L'heure suit la journée d'agenda : un début à 1h compte pour 25h.
+     * Les genres absents (expos, genre inconnu) suivent la règle de la soirée, cf. estimatedEnd().
+     */
+    private const array ESTIMATED_DURATIONS_MINUTES = [
+        'fête'     => [0 => 480, 17 => 240, 23 => 360],
+        'concerts' => [0 => 120, 19 => 180, 22 => 270],
+        'théâtre'  => [0 => 80],
+        'cinéma'   => [0 => 135],
+        'divers'   => [0 => 135],
+        'cours'    => [0 => 135],
+    ];
+
+    /** Durée prêtée à un événement dont le début dépasse la journée d'agenda, en minutes. */
+    private const int FALLBACK_DURATION_MINUTES = 120;
 
     /**
      * Durée en deçà de laquelle minuit ne fait pas une fin plausible, en minutes : une soirée qui
@@ -272,23 +289,40 @@ final class EvenementTimeStatus
     /**
      * La fin prêtée à un événement dont l'horaire de fin manque (#65).
      *
-     * Une séance de ciné ou de théâtre dure deux heures. Tout le reste — fêtes, concerts, divers,
-     * et par défaut les genres sans règle propre — court jusqu'au minuit qui clôt la soirée de la
-     * journée d'agenda. Commencé tard (23:30) ou après ce minuit (00:30, rattaché à la veille), un
-     * événement n'a plus devant lui le temps d'une soirée : il court alors jusqu'à la fin de la
-     * journée d'agenda, 06:00, plutôt que de finir aussitôt ou au minuit suivant. Un début plus tardif encore est un horaire
-     * aberrant ; il reçoit la durée d'une séance, ce qui garantit au moins une fin après le début.
+     * Un genre mesuré reçoit sa durée habituelle à cette heure (ESTIMATED_DURATIONS_MINUTES),
+     * sans dépasser la fin de la journée d'agenda, 06:00. Les autres — expos, genre inconnu —
+     * courent jusqu'au minuit qui clôt la soirée ; commencés tard (23:30) ou après ce minuit
+     * (00:30, rattaché à la veille), ils n'ont plus devant eux le temps d'une soirée et courent
+     * jusqu'à 06:00. Un début postérieur à 06:00 est un horaire aberrant ; il reçoit
+     * FALLBACK_DURATION_MINUTES, ce qui garantit au moins une fin après le début.
      *
      * @return string ISO datetime, toujours postérieur à $debut
      */
     private static function estimatedEnd(string $dateEvenement, string $debut, ?string $genre): string
     {
-        if (in_array($genre, self::GENRES_SEANCE, true))
+        $jour = mb_substr($dateEvenement, 0, 10);
+        $lendemain = DateHelper::isoToNextDay($jour);
+        $finDeJournee = $lendemain . ' ' . DateHelper::AGENDA_DAY_END_TIME;
+
+        if ($finDeJournee <= $debut)
         {
-            return self::addMinutes($debut, self::SEANCE_ESTIMATED_DURATION_MINUTES);
+            return self::addMinutes($debut, self::FALLBACK_DURATION_MINUTES);
         }
 
-        $lendemain = DateHelper::isoToNextDay(mb_substr($dateEvenement, 0, 10));
+        if ($genre !== null && isset(self::ESTIMATED_DURATIONS_MINUTES[$genre]))
+        {
+            $heure = (int) mb_substr($debut, 11, 2) + (mb_substr($debut, 0, 10) > $jour ? 24 : 0);
+            $minutes = 0;
+            foreach (self::ESTIMATED_DURATIONS_MINUTES[$genre] as $aPartirDe => $duree)
+            {
+                if ($heure >= $aPartirDe)
+                {
+                    $minutes = $duree;
+                }
+            }
+
+            return min(self::addMinutes($debut, $minutes), $finDeJournee);
+        }
 
         $minuit = $lendemain . ' 00:00:00';
         if ($minuit >= self::addMinutes($debut, self::MIN_DURATION_BEFORE_MIDNIGHT_MINUTES))
@@ -296,13 +330,7 @@ final class EvenementTimeStatus
             return $minuit;
         }
 
-        $finDeJournee = $lendemain . ' ' . DateHelper::AGENDA_DAY_END_TIME;
-        if ($finDeJournee > $debut)
-        {
-            return $finDeJournee;
-        }
-
-        return self::addMinutes($debut, self::SEANCE_ESTIMATED_DURATION_MINUTES);
+        return $finDeJournee;
     }
 
     private static function addMinutes(string $isoDatetime, int $minutes): string

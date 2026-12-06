@@ -166,25 +166,66 @@ final class EvenementTimeStatusTest extends Unit
         $this->assertSame(35, $status->percent);
     }
 
-    /** Les concerts suivent la règle des fêtes et du divers : sans fin, ils courent jusqu'à minuit. */
-    public function testConcertSansHoraireDeFinCourtJusquaMinuit(): void
+    /** Un concert du soir sans horaire de fin dure trois heures, pas jusqu'à minuit. */
+    public function testConcertDuSoirSansHoraireDeFinDureTroisHeures(): void
     {
         $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 20:00:00', null, '2026-04-28 19:00:00', 'concerts');
 
-        $this->assertSame('2026-04-29 00:00:00', $status?->end);
-        $this->assertSame(240, $status->durationMinutes);
+        $this->assertSame('2026-04-28 23:00:00', $status?->end);
+        $this->assertSame(180, $status->durationMinutes);
     }
 
-    /** Une séance de ciné ou de théâtre sans horaire de fin est estimée à deux heures, pas à minuit. */
-    public function testSeanceSansHoraireDeFinDureDeuxHeures(): void
+    /** Une séance de ciné sans horaire de fin reçoit la durée médiane d'une séance. */
+    public function testSeanceSansHoraireDeFinRecoitLaDureeDeSonGenre(): void
     {
         $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 21:00:00', null, '2026-04-28 21:30:00', 'cinéma');
 
         $this->assertSame(EvenementTimeStatus::RUNNING, $status?->state);
         $this->assertTrue($status->endEstimated);
-        $this->assertSame('2026-04-28 23:00:00', $status->end);
-        $this->assertSame(120, $status->durationMinutes);
-        $this->assertSame(25, $status->percent);
+        $this->assertSame('2026-04-28 23:15:00', $status->end);
+        $this->assertSame(135, $status->durationMinutes);
+        $this->assertSame(20, $status->percent);
+    }
+
+    /**
+     * La durée d'une fête dépend de l'heure où elle commence : longue en journée, quatre heures
+     * en soirée, six heures passé 23h.
+     *
+     * @dataProvider provideFetesSansHoraireDeFin
+     */
+    public function testFeteSansHoraireDeFinDureSelonSonHeureDeDebut(string $debut, string $finAttendue): void
+    {
+        $status = EvenementTimeStatus::fromHoraires('2026-04-28', $debut, null, '2026-04-28 08:00:00', 'fête');
+
+        $this->assertSame($finAttendue, $status?->end);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function provideFetesSansHoraireDeFin(): array
+    {
+        return [
+            'journée' => ['2026-04-28 10:00:00', '2026-04-28 18:00:00'],
+            'début de soirée' => ['2026-04-28 18:00:00', '2026-04-28 22:00:00'],
+            'soirée, dernière heure' => ['2026-04-28 22:00:00', '2026-04-29 02:00:00'],
+            'nuit' => ['2026-04-28 23:00:00', '2026-04-29 05:00:00'],
+        ];
+    }
+
+    /** Un concert tardif reçoit sa durée, mais jamais au-delà de la fin de la journée d'agenda. */
+    public function testDureeEstimeeBorneeALaFinDeLaJourneeDagenda(): void
+    {
+        $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-29 03:00:00', null, '2026-04-28 20:00:00', 'concerts');
+
+        $this->assertSame('2026-04-29 06:00:00', $status?->end);
+        $this->assertSame(180, $status->durationMinutes);
+    }
+
+    /** Une expo n'a pas de durée mesurée : elle garde la règle de la soirée. */
+    public function testExpoSansHoraireDeFinCourtJusquaMinuit(): void
+    {
+        $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 18:00:00', null, '2026-04-28 17:00:00', 'expos');
+
+        $this->assertSame('2026-04-29 00:00:00', $status?->end);
     }
 
     /**
@@ -256,7 +297,7 @@ final class EvenementTimeStatusTest extends Unit
 
         $this->assertSame(EvenementTimeStatus::COMING, $status?->state);
         $this->assertTrue($status->endEstimated);
-        $this->assertSame(120, $status->durationMinutes);
+        $this->assertSame(80, $status->durationMinutes);
     }
 
     /** Minuit passé, la fin restant inconnue, la barre plafonne sans jamais dire « terminé ». */
@@ -316,13 +357,13 @@ final class EvenementTimeStatusTest extends Unit
         $this->assertFalse($status?->tooLate);
     }
 
-    /** Les deux heures prêtées à une séance écoulées, elle est terminée comme une autre. */
+    /** La durée prêtée à une séance écoulée, elle est terminée comme une autre. */
     public function testSeanceAuDelaDeSonEstimationEstTerminee(): void
     {
-        $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 21:00:00', null, '2026-04-28 23:30:00', 'théâtre');
+        $status = EvenementTimeStatus::fromHoraires('2026-04-28', '2026-04-28 21:00:00', null, '2026-04-28 22:30:00', 'théâtre');
 
         $this->assertSame(EvenementTimeStatus::PAST, $status?->state);
-        $this->assertSame(120, $status->durationMinutes);
+        $this->assertSame(80, $status->durationMinutes);
     }
 
     /** Une soirée se rejoint à toute heure : le retard ne la met pas hors d'atteinte. */
