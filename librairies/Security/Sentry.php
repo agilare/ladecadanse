@@ -463,8 +463,6 @@ class Sentry
     public function sessionDefaults(): void
     {
         $_SESSION['logged'] = false;
-        $_SESSION["memoriser"] = false;
-        $_SESSION["groupe"] = 20;
     }
 
     /**

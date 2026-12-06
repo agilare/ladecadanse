@@ -50,7 +50,11 @@ $isHttps =
     (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') ||
     (!empty($_SERVER['HTTP_X_FORWARDED_SSL']) && strtolower($_SERVER['HTTP_X_FORWARDED_SSL']) === 'on');
 
+// use_strict_mode : un identifiant de session inconnu du serveur est refusé et
+// remplacé, ce qui ferme la fixation de session. Posé ici plutôt que dans
+// .user.ini pour valoir aussi sous mod_php, en développement.
 session_start([
+    'use_strict_mode' => true,
     'cookie_secure'   => $isHttps,
     'cookie_httponly' => true,
     'cookie_samesite' => 'Lax',
