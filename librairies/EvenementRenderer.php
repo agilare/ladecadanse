@@ -641,11 +641,12 @@ class EvenementRenderer
             <nav class="latest-pagination" aria-label="Pages des derniers événements ajoutés">
                 <?php if ($page > 1) : ?>
                     <a href="/index.php?latest_page=<?= $page - 1 ?>#latests_events" data-page="<?= $page - 1 ?>" rel="prev nofollow" title="Plus récents" aria-label="Plus récents"><i class="fa fa-arrow-left" aria-hidden="true"></i></a>
-                <?php else : ?>
-                    <span></span>
                 <?php endif; ?>
                 <?php if ($hasNext) : ?>
                     <a href="/index.php?latest_page=<?= $page + 1 ?>#latests_events" data-page="<?= $page + 1 ?>" rel="next nofollow" title="Plus anciens" aria-label="Plus anciens"><i class="fa fa-arrow-right" aria-hidden="true"></i></a>
+                <?php else : ?>
+                    <?php // tient la place du suivant en dernière page : le précédent ne glisse pas sous le doigt ?>
+                    <span class="latest-pagination-placeholder" aria-hidden="true"><i class="fa fa-arrow-right"></i></span>
                 <?php endif; ?>
             </nav>
         <?php endif;

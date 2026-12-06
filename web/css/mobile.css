@@ -298,6 +298,24 @@ table#calendrier tr#mois th a
     font-size:1.1em;
 }
 
+/* cibles de pagination au doigt : 38px, et assez d'écart pour ne pas toucher la voisine */
+#latests_events .latest-pagination
+{
+    gap:0.6em;
+}
+
+    #latests_events .latest-pagination a,
+    #latests_events .latest-pagination-placeholder
+    {
+        min-width:38px;
+        min-height:38px;
+        box-sizing:border-box;
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        font-size:1.1em;
+    }
+
 .clear_mobile
 {
     clear:both;

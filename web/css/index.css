@@ -545,22 +545,30 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
     transition:opacity 0.15s;
 }
 
-/* Précédent à gauche, suivant à droite ; un <span> vide tient la place du précédent en
-   première page. Liens rendus par EvenementRenderer::latestAddedListHtml(). */
+/* Précédent et suivant côte à côte, à droite : on passe de l'un à l'autre sans traverser la
+   colonne. Le suivant garde sa place en toute page, un <span> invisible la tenant en dernière
+   page. Liens rendus par EvenementRenderer::latestAddedListHtml(). */
 .latest-pagination
 {
     display:flex;
-    justify-content:space-between;
+    justify-content:flex-end;
+    gap:0.4em;
     padding:0.2em 0.3em 0.5em 0.3em;
 }
 
-    .latest-pagination a
+    .latest-pagination a,
+    .latest-pagination-placeholder
     {
         display:inline-block;
         padding:0.3em 0.7em;
         border:1px solid #ddd;
         border-radius:3px;
         background:#fff;
+    }
+
+    .latest-pagination-placeholder
+    {
+        visibility:hidden;
     }
 
     .latest-pagination a:hover,
