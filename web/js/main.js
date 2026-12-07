@@ -5,14 +5,27 @@ import { PdfToImage } from './pdf-to-image.js';
 import { Favorites } from './favorites.js';
 
 // used everywhere : home, events, lieux, user...
-$('.magnific-popup').magnificPopup({
-    type: 'image',
-    tClose: 'Fermer (Esc)',
-    tLoading: 'Chargement...', // Text that is displayed during loading. Can contain %curr% and %total
-    image: {
-        tError: "L'image n'a pas pu être chargée"
-    }
+$('.magnific-popup').magnificPopup(imageOptions());
+
+// les flyers injectés après le chargement (pagination AJAX des derniers ajouts) ne sont pas
+// couverts par l'appel ci-dessus, fait une fois pour toutes
+document.addEventListener('ladecadanse:content-inserted', function bindInsertedPopups(e)
+{
+    $(e.target).find('.magnific-popup').magnificPopup(imageOptions());
 });
+
+// fabrique, et non constante partagée : magnificPopup écrit dans l'objet d'options (cf. plus bas)
+function imageOptions()
+{
+    return {
+        type: 'image',
+        tClose: 'Fermer (Esc)',
+        tLoading: 'Chargement...', // Text that is displayed during loading. Can contain %curr% and %total
+        image: {
+            tError: "L'image n'a pas pu être chargée"
+        }
+    };
+}
 
 // used in lieu
 $('.gallery-item').magnificPopup(galleryOptions());
