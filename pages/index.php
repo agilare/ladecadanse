@@ -18,6 +18,16 @@ use Ladecadanse\UserLevel;
 use Ladecadanse\Utils\DateHelper;
 use Ladecadanse\Utils\QueryParamValidator;
 
+// region (the home page does not filter by region) and auj (legacy calendar parameter) change nothing
+// here: redirect to the URL without them so that crawlers stop collecting variants of the same page
+$ignored_params = array_intersect_key($_GET, ['region' => true, 'auj' => true]);
+if ($ignored_params !== [])
+{
+    $kept_query = http_build_query(array_diff_key($_GET, $ignored_params));
+    header('Location: ' . ($kept_query === '' ? '/' : '/index.php?' . $kept_query), true, 301);
+    exit;
+}
+
 // used for meta tags, opengraph
 $page_titre = "Agenda de sorties à Genève, Nyon et alentours";
 $page_description = "Agenda des événements culturels à Genève, Nyon et France voisine : concerts, soirées, expos, théâtre, cinéma. Le programme du jour et des jours à venir";

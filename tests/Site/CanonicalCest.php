@@ -57,6 +57,15 @@ class CanonicalCest
         $I->assertStringEndsWith('/index.php?courant=' . $jour, $this->grabCanonical($I));
     }
 
+    public function accueilRedirigeSansLesParametresSansEffet(SiteTester $I)
+    {
+        $jour = (new DateTimeImmutable('+2 months'))->format('Y-m-d');
+        $I->amOnPage('/index.php?region=vd&auj=2025-03-23&courant=' . $jour);
+
+        $I->seeCurrentUrlEquals('/index.php?courant=' . $jour);
+        $I->assertStringEndsWith('/index.php?courant=' . $jour, $this->grabCanonical($I));
+    }
+
     public function ficheEvenementGardeSonIdentifiant(SiteTester $I)
     {
         $I->skipUnlessConfigured('LADECADANSE_TEST_EVENT_ID_AUTEUR');

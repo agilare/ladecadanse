@@ -173,7 +173,7 @@ $page_titre_complet = sanitizeForHtml($page_titre) . " - La décadanse";
         <header id="entete">
 
             <div id="titre_site">
-                <a href="/<?= $url_query_region_1er ?>"><img src="/web/interface/logo_titre.jpg" alt="La décadanse" width="180" height="35"></a>
+                <a href="/"><img src="/web/interface/logo_titre.jpg" alt="La décadanse" width="180" height="35"></a>
             </div>
 
             <div id="entete_haut">
@@ -326,11 +326,11 @@ $page_titre_complet = sanitizeForHtml($page_titre) . " - La décadanse";
 
                         <?php if ($nom == "Agenda") { ?>
                             id="bouton_agenda">
-                            <?= "<a href=\"/" . $lien . "?" . $url_query_region_et . "\">" . $nom . "</a>" ?>
+                            <?= "<a href=\"/" . $lien . "\">" . $nom . "</a>" ?>
                             </li>
                             <li id="bouton_calendrier">
                                 <?php // sur une page sans calendrier, le lien mène à celui de l'agenda, que global.js ouvre ?>
-                                <a href="/index.php?<?= $url_query_region_et ?>#ouvrir-calendrier" id="btn_calendrier" class="mobile" aria-label="Calendrier"><i class="fa fa-calendar" aria-hidden="true"></i></a>
+                                <a href="/index.php#ouvrir-calendrier" id="btn_calendrier" class="mobile" aria-label="Calendrier"><i class="fa fa-calendar" aria-hidden="true"></i></a>
                             </li>
                             <li id="bouton_latests_events">
                                 <a href="/index.php#latests_events"><i class="fa fa-bell" aria-hidden="true"></i></a>
