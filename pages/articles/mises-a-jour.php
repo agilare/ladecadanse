@@ -23,6 +23,46 @@ include("../_header.inc.php");
     <article class="rubrique">
 
         <header>
+            <h2>3.14.0</h2>
+            <br>
+            <p>13 décembre 2026</p>
+        </header>
+
+        <h3>Événements</h3>
+
+        <ul>
+            <li>agenda : <strong>repères de temps</strong> sur les événements du jour : un compte à rebours dans l'heure qui précède le début, une barre de progression une fois commencé, la mention "Terminé" ensuite (ces repères apparaissent aussi dans les pages lieu, organisateur, événement et dans les résultats de recherche)</li>
+            <li>agenda : affichage de l'adresse, du prix et de l'horaire plus clairs</li>
+            <li>page d'accueil : les <strong>derniers événements ajoutés</strong> se parcourent page par page, sans recharger</li>
+            <li>correction : un flyer très haut n'étire plus sa ligne dans les listes</li>
+            <li>correction - recherche : un mot trouvé au début d'un titre compte à nouveau dans le classement des résultats</li>
+        </ul>
+
+        <h3>Comptes</h3>
+
+        <ul>
+            <li><a href="/user/register.php">inscription</a> : le lieu ou l'organisateur devient facultatif</li>
+            <li><strong>édition du compte réorganisée</strong>, au lieu d'un seul formulaire (qui était trop long), 3 formulaires simples : données utilisateur, modification du mot de passe et données d'organisateur</li>
+            <li>page personnelle : mise en page plus claire</li>
+        </ul>
+
+        <h3>Divers</h3>
+
+        <ul>
+            <li>pages d'erreur plus légères, pour que le site résiste mieux aux robots</li>
+            <li>base de données modernisée, plus fiable en cas de panne</li>
+            <li>corrections de vulnérabilités, mises à jour des librairies et améliorations techniques (réorganisation des fichiers, nettoyage du code)</li>
+        </ul>
+
+        <p><a href="https://github.com/agilare/ladecadanse/releases/tag/v3.14.0" rel="external" target="_blank">Détails</a></p>
+
+    </article>
+
+    <hr>
+
+    <article class="rubrique">
+
+        <header>
             <h2>3.13.0</h2>
             <br>
             <p>15 octobre 2026</p>

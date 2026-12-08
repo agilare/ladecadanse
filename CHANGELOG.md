@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.14.0] - Unreleased
+## [3.14.0] - 2026-12-13
 
 Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 
@@ -10,6 +10,7 @@ Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 - mailing : people who asked to stop receiving mailings (`personne.mailing_opted_out_at`) are left out, even when present in the CSV
 - agenda : the progress bar of a started event can show the remaining time (`-1h30`) instead of the share elapsed, in preview behind `EVENT_TIME_REMAINING_ENABLED` — see [docs/fonctionnalites/agenda.md](docs/fonctionnalites/agenda.md#repères-de-temporalité)
 - admin users : a status filter, compact columns and contributor statistics
+- event page : admins change the category in one click, the author notified #131, and unpublish with a reason sent to the author, also from the agenda, lieu and organisateur lists ; editors accept a proposed event in one click
 
 ### Changed
 - agenda : the time markers #51 are shown to everyone — a countdown within one hour, a progress bar once started, a grey full bar reading `Terminé` once it is over ; what is out of reach fades on its schedule only. The address and the price sit on the left under their own icon, on every event card and every date. The markers also reach the lieu, organisateur and event pages and the search results, on today's events only — see [docs/fonctionnalites/agenda.md](docs/fonctionnalites/agenda.md#repères-de-temporalité)
@@ -19,15 +20,19 @@ Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 - errors : the 403, 429, 500, 502, 503 and 504 pages are static files served by Apache without PHP — an address refused by the firewall or a User-Agent block no longer costs a bootstrap and a database connection per request, and no longer counts in the bots dashboard ; `misc/error.php` keeps the 404 only, with a title and description that follow the status
 - pages : page files move under `pages/` #247, served at unchanged URLs by an internal rewrite, except `evenement-edit.php`, which becomes `event/edit.php` with a 301 ; `bin/router.php` serves them under `php -S` — see [UPGRADE.md](UPGRADE.md) and [docs/exploitation/config-serveur.md](docs/exploitation/config-serveur.md)
 - accounts : the password is changed on its own page `user/pwd-edit.php`, under the same rules as registration, and the profile shows when it was last changed #249 — see [UPGRADE.md](UPGRADE.md)
-- accounts : `user-edit.php` becomes `user/edit.php`, reorganized, and no longer creates accounts #120 ; affiliations, signature and event defaults move to `user/contributor-edit.php`, shown disabled to those who cannot change the affiliations #288
+- event page : the link to the agenda sits next to the next-event button
+- accounts : `user-edit.php` becomes `user/edit.php` with a 301, reorganized, and no longer creates accounts #120 ; affiliations, signature and event defaults move to `user/contributor-edit.php`, shown disabled to those who cannot change the affiliations #288
 - accounts : the inactive account retention now leaves out the team (level 6 or below), not only the administrators ; its notice names the pseudo and the deletion date
 - accounts : the affiliation becomes optional on registration
 - accounts : the profile reads the user level in plain words, its panels side by side
 - database : the Doctrine Migrations config moves to `resources/database/` — see [UPGRADE.md](UPGRADE.md)
-- database : the twelve MyISAM tables move to InnoDB #228 — row locking, crash recovery, and the ground for transactions and foreign keys ; the search ranking changes with the engine — see [UPGRADE.md](UPGRADE.md)
+- database : the twelve MyISAM tables move to InnoDB #228 — row locking, crash recovery, and the ground for transactions and foreign keys ; the search ranking changes with the engine, and the boolean operators typed in the search field (`+`, `-`, `(`…), which InnoDB rejects, are stripped — see [UPGRADE.md](UPGRADE.md)
 
 ### Fixed
-- agenda : an event whose end time is missing is no longer « en cours » indefinitely — the estimated end now marks it as over, like an announced one #51
+- agenda : an event whose end time is missing is no longer « en cours » indefinitely — its end is estimated from the median duration of its category and start hour #65, and marks it as over like an announced one #51 ; a cancelled event shows no time marker
+- event edit : a save without a valid status is refused, where an ACTOR editing a proposed event stored an empty status
+- bots : a User-Agent declaring `(compatible; Name/x.y` counts as a bot
+- lieu, organisateur : a portrait photo is no longer cropped in its thumbnail
 - search : the title prefix match received the exact terms — the twelve placeholders were filled with five exact strings and seven prefix strings instead of four and eight, so a title matched on its prefix weighed nothing
 - search : `years` is validated against the agenda's range, and the links of the results page url-encode their query string
 - home, lieu, organisateur : a very tall flyer is cut at 140px on the home and 80px in the event lists, instead of stretching its row
@@ -37,7 +42,8 @@ Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 - accounts : an ACTOR could attach their account to any lieu or organisateur by posting `affiliations[]` ; the field is ignored below AUTHOR
 - server config : `vendor/` is denied over HTTP — its scripts ran on request, and `composer/installed.json` gave the exact version of every library
 - sql : the `ORDER BY` of the home, the lieux and the users listing only takes listed values, and the flyer and image file names are escaped in `event/edit.php`
-- deps : bump symfony/html-sanitizer, symfony/yaml and symfony/filesystem to 8.1.11 to fix 5 known security advisories (sanitizer bypasses, YAML parse-time DoS, path escape) ; phpmailer, monolog, phpdotenv, pdfjs-dist and zebra_datepicker follow
+- sessions : strict mode is on, so an unknown session id is refused and replaced, which closes session fixation #291
+- deps : bump symfony/yaml and symfony/filesystem to 8.1.11 and symfony/html-sanitizer to 8.2.0 to fix 6 known security advisories (sanitizer bypasses, YAML parse-time DoS, path escape) ; phpmailer, monolog, phpdotenv, pdfjs-dist and zebra_datepicker follow
 - deps-dev : bump the analysis and test tools within their current major ; cross-spawn and ajv fix 2 advisories, reachable only through the dev tree
 
 ## [3.13.0] - 2026-10-15
