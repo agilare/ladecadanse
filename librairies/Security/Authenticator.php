@@ -13,7 +13,7 @@ use Psr\Log\LoggerInterface;
  * Toutes les requêtes passent par PDO et des requêtes préparées (#122) : la classe
  * n'échappe plus elle-même les valeurs, et le pilote se charge du typage.
  */
-class Sentry
+class Authenticator
 {
     /**
      * Colonnes du compte lues à chaque vérification. Listées une fois : les trois
@@ -221,7 +221,7 @@ class Sentry
         {
             // Le nombre de comptes dit l'ampleur de l'ambiguïté, le domaine dit où
             // chercher : ensemble ils suffisent au diagnostic sans porter l'adresse.
-            $this->logger->notice('[Sentry] login failed, ambiguous email', ['domaine' => LogSafe::email($user), 'comptes' => count($comptes)]);
+            $this->logger->notice('[Authenticator] login failed, ambiguous email', ['domaine' => LogSafe::email($user), 'comptes' => count($comptes)]);
 
             return AuthenticationResult::failed(AuthenticationFailure::AmbiguousEmail);
         }
@@ -232,7 +232,7 @@ class Sentry
             // La saisie peut être un nom d'utilisateur comme une adresse : LogSafe ne
             // touche que la seconde. Garder la saisie a une valeur de sécurité — repérer
             // un bourrage d'identifiants — que le seul domaine conserve.
-            $this->logger->notice('[Sentry] login failed, user not found', ['user' => LogSafe::email($user)]);
+            $this->logger->notice('[Authenticator] login failed, user not found', ['user' => LogSafe::email($user)]);
 
             return AuthenticationResult::failed(AuthenticationFailure::AccountNotFound);
         }
@@ -246,7 +246,7 @@ class Sentry
         {
             // le numéro de compte accompagne le nom d'utilisateur, qui est facultatif : sans
             // lui, une ligne de journal ne dit plus de qui elle parle
-            $this->logger->notice('[Sentry] login failed, wrong password', ['user' => $account['pseudo'], 'idP' => (int) $account['idPersonne']]);
+            $this->logger->notice('[Authenticator] login failed, wrong password', ['user' => $account['pseudo'], 'idP' => (int) $account['idPersonne']]);
 
             return AuthenticationResult::failed(AuthenticationFailure::WrongPassword);
         }
@@ -293,7 +293,7 @@ class Sentry
             $this->setRememberCookie($this->rememberTokens->issue((int) $this->userdata['idPersonne']));
         }
 
-        $this->logger->info('[Sentry] login', ['user' => $_SESSION["user"], 'idP' => (int) $_SESSION['SidPersonne']]);
+        $this->logger->info('[Authenticator] login', ['user' => $_SESSION["user"], 'idP' => (int) $_SESSION['SidPersonne']]);
     }
 
     /**
@@ -347,7 +347,7 @@ class Sentry
         $this->initSession();
         $this->setRememberCookie($token['cookie']);
         // l'adresse n'apportait rien que l'identifiant ne dise déjà
-        $this->logger->info('[Sentry] remembered access', ['user' => $_SESSION["user"], 'idP' => (int) $_SESSION['SidPersonne']]);
+        $this->logger->info('[Authenticator] remembered access', ['user' => $_SESSION["user"], 'idP' => (int) $_SESSION['SidPersonne']]);
 
         return true;
     }

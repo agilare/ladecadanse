@@ -15,9 +15,9 @@ class Authorization
     /**
      * Le visiteur courant appartient-il à un groupe au moins aussi privilégié que $groupe ?
      *
-     * Vient de Sentry, qui mêlait authentification et autorisation (#156). La requête
+     * Vient d'Authenticator, qui mêlait authentification et autorisation (#156). La requête
      * revalide à chaque appel que le compte existe toujours et qu'il est actif, en plus de
-     * la vérification que Sentry::restoreUserContext() fait une fois par requête.
+     * la vérification qu'Authenticator::restoreUserContext() fait une fois par requête.
      *
      * Le compte est désigné par son idPersonne : le pseudo, qui servait ici, devient
      * facultatif à l'inscription et ne désigne plus personne quand il est vide.

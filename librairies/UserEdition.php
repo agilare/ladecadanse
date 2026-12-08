@@ -159,7 +159,7 @@ class UserEdition extends Edition
 
             /*
              * Un nom d'utilisateur en forme d'adresse rendrait ambiguë la saisie de connexion :
-             * Sentry::authenticate() cherche alors « pseudo OU email », et deux comptes peuvent
+             * Authenticator::authenticate() cherche alors « pseudo OU email », et deux comptes peuvent
              * répondre — dont un sans pseudo, qui n'a plus alors aucun moyen de se connecter.
              */
             if (filter_var((string) $this->valeurs['pseudo'], FILTER_VALIDATE_EMAIL) !== false)

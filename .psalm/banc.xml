@@ -59,7 +59,7 @@
         <var name="connector" type="Ladecadanse\Utils\DbConnector"/>
         <var name="connectorPdo" type="Ladecadanse\Utils\DbConnectorPdo"/>
         <var name="authorization" type="Ladecadanse\Security\Authorization"/>
-        <var name="videur" type="Ladecadanse\Security\Sentry"/>
+        <var name="authenticator" type="Ladecadanse\Security\Authenticator"/>
         <var name="tplEngine" type="Ladecadanse\TemplateEngine"/>
         <var name="translator" type="Ladecadanse\Translator"/>
         <var name="assets" type="Ladecadanse\Utils\AssetManager"/>

@@ -164,7 +164,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
                 $verif->setErreur("login", "Votre nom d'utilisateur doit faire entre 2 et 80 caractères.");
             }
             // Un nom d'utilisateur en forme d'adresse rendrait ambiguë la saisie de
-            // connexion : Sentry cherche alors « pseudo OU email », et deux comptes peuvent
+            // connexion : Authenticator cherche alors « pseudo OU email », et deux comptes peuvent
             // répondre — dont un sans pseudo, qui n'aurait plus aucun moyen de se connecter.
             else if (filter_var($champs['login'], FILTER_VALIDATE_EMAIL) !== false)
             {

@@ -70,7 +70,7 @@ if ($tab_temp !== false)
      * posté : les deux ne peuvent donc plus diverger, ce qui laissait auparavant exiger un
      * choix de compte sans qu'aucun choix ne soit proposé.
      *
-     * Le filtre sur statut suit celui de Sentry, qui n'accepte au login que les comptes
+     * Le filtre sur statut suit celui d'Authenticator, qui n'accepte au login que les comptes
      * actifs : changer le mot de passe d'un autre laisserait la personne bloquée ensuite.
      */
     if (!empty($tab_temp['idPersonne']))
@@ -161,7 +161,7 @@ if ($tab_temp !== false)
                     $stmt = $connectorPdo->prepare("DELETE FROM user_reset_requests WHERE token = :token");
                     $stmt->execute([':token' => $token]);
 
-                    $videur->revokeRememberedDevices((int) $idPersonne);
+                    $authenticator->revokeRememberedDevices((int) $idPersonne);
 
                     $action_terminee = true;
 

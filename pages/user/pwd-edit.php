@@ -4,7 +4,7 @@ require_once("../../app/bootstrap.php");
 
 use Ladecadanse\Personne;
 use Ladecadanse\Security\SecurityToken;
-use Ladecadanse\Security\Sentry;
+use Ladecadanse\Security\Authenticator;
 use Ladecadanse\UserLevel;
 use Ladecadanse\Utils\PasswordPolicy;
 use Ladecadanse\Utils\PostedFields;
@@ -81,7 +81,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
     /*
      * Son propre mot de passe se change en donnant l'actuel, superadmin compris : une session
      * laissée ouverte ne doit pas suffire à prendre le compte. Double vérification, comme
-     * Sentry::authenticate() : password_hash(), puis le sha1 salé historique.
+     * Authenticator::authenticate() : password_hash(), puis le sha1 salé historique.
      */
     if ($is_own_account)
     {
@@ -117,13 +117,13 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
          * Les autres sessions du compte ne correspondent plus à l'empreinte du mot de passe et
          * se ferment à leur requête suivante, y compris quand le superadmin change celui d'un
          * autre ; les appareils mémorisés sont oubliés. La session en cours, elle, reprend la
-         * nouvelle empreinte, sans quoi Sentry::restoreUserContext() la fermerait aussi.
+         * nouvelle empreinte, sans quoi Authenticator::restoreUserContext() la fermerait aussi.
          */
-        $videur->revokeRememberedDevices($idP);
+        $authenticator->revokeRememberedDevices($idP);
 
         if ($is_own_account)
         {
-            $_SESSION['pass_fingerprint'] = Sentry::passFingerprint($hash);
+            $_SESSION['pass_fingerprint'] = Authenticator::passFingerprint($hash);
         }
 
         $logger->info('[user-pwd-edit] password updated', ['idP' => $idP, 'by' => (int) $_SESSION['SidPersonne']]);

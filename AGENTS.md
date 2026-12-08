@@ -77,7 +77,7 @@ Every public-facing PHP file starts by requiring `app/bootstrap.php` (`../../app
 1. Loads `app/env.php` (environment constants: `ENV`, `DB_*`, `EMAIL_*`, feature flags)
 2. Loads `app/config.php` (global constants, region/category arrays, icon HTML strings)
 3. Starts the session
-4. Instantiates global objects: `$connector` (DbConnector), `$connectorPdo`, `$authorization`, `$videur` (Sentry), `$tplEngine`, `$translator`, `$logger`
+4. Instantiates global objects: `$connector` (DbConnector), `$connectorPdo`, `$authorization`, `$authenticator` (Authenticator), `$tplEngine`, `$translator`, `$logger`
 
 These globals are used throughout the codebase via `global $connector;` etc.
 
@@ -95,7 +95,7 @@ Evenement::$systemDirPath = $rep_images_even;
 
 ### User permission system
 
-`Sentry` manages session/login/remember-me cookie. `Authorization` checks per-resource permissions (event editing, lieu management). Access checks use `$_SESSION['Sgroupe']`.
+`Authenticator` manages session/login/remember-me cookie. `Authorization` checks per-resource permissions (event editing, lieu management). Access checks use `$_SESSION['Sgroupe']`.
 
 ### Database access
 
@@ -120,7 +120,7 @@ Two connectors coexist:
   is frozen at 3.13.0: never edit it. Run `composer db:migrate` after `composer install` to bring a
   database up to date; see `resources/database/README.md`
 - **HTML output**: Use `sanitizeForHtml()` (from `librairies/Utils/utils_functions.php`) when echoing user data
-- **Legacy globals**: `$connector`, `$authorization`, `$videur`, `$logger` are available globally after bootstrap
+- **Legacy globals**: `$connector`, `$authorization`, `$authenticator`, `$logger` are available globally after bootstrap
 - **Config**: Feature flags and credentials live in `app/env.php` (not committed); see `app/env_model.php` for the full list
 - **URL routing**: old-to-new URL redirects live in `htaccess/50-routage.conf`, not in PHP. Moving or
   renaming a page *within* `pages/` changes its URL and means adding its 301 there in the same commit;

@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * 3.13.0 — colonne `personne.session_epoch`, pour « Se déconnecter des autres appareils ».
  *
- * Copiée en session à la connexion, comparée à chaque requête par `Sentry::restoreUserContext()` :
+ * Copiée en session à la connexion, comparée à chaque requête par `Authenticator::restoreUserContext()` :
  * l'incrémenter ferme toutes les sessions ouvertes du compte, que la suppression des jetons
  * « Rester connecté-e » laissait vivre jusqu'à une heure d'inactivité.
  *

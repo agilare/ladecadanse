@@ -22,7 +22,7 @@ use PDO;
  * Deux temps, et non un seul : effacer un compte sans prévenir se retourne contre le site le jour
  * où la personne revient. L'avertissement n'est pas imposé par les textes, la trace de son envoi
  * l'est en pratique — d'où `personne.inactivity_notified_at`, que la connexion remet à `NULL`
- * (voir Security\Sentry) pour rendre son délai complet à qui revient.
+ * (voir Security\Authenticator) pour rendre son délai complet à qui revient.
  *
  * Trois années, c'est ce que la CNIL retient pour les comptes inactifs, et c'est large pour un
  * lieu qui ferait une saison de pause.
@@ -71,7 +71,7 @@ class InactiveAccountRetention
      * Les deux `NOT EXISTS` sont un filet, et ils ne sont pas théoriques : au 01.10.2026, la
      * production comptait 5 464 comptes au-dessus du seuil, dont **140 avaient contribué dans les
      * trois ans**. La date de connexion ment pour eux — jusqu'au correctif du même jour,
-     * Sentry::restoreFromRememberCookie() ne la mettait pas à jour, si bien qu'un contributeur revenant par
+     * Authenticator::restoreFromRememberCookie() ne la mettait pas à jour, si bien qu'un contributeur revenant par
      * le cookie « rester connecté-e » gardait la date de sa dernière saisie de mot de passe. Le
      * correctif ne vaut que pour l'avenir ; ce que le compte a produit, lui, se lit dans le passé.
      *

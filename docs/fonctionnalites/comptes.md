@@ -31,7 +31,7 @@ Rien n'est vérifié rétroactivement : un mot de passe existant qui ne satisfer
 
 ## Réinitialisation
 
-Une demande (`user/reset.php`) n'aboutit que pour un compte **actif**, c'est-à-dire `statut = 'actif'`. C'est le filtre que Sentry applique à la connexion : réinitialiser un autre compte laisserait la personne bloquée à l'écran suivant. Un compte désactivé ou encore en attente ne reçoit donc pas de lien, et aucune demande n'est enregistrée pour lui.
+Une demande (`user/reset.php`) n'aboutit que pour un compte **actif**, c'est-à-dire `statut = 'actif'`. C'est le filtre qu'Authenticator applique à la connexion : réinitialiser un autre compte laisserait la personne bloquée à l'écran suivant. Un compte désactivé ou encore en attente ne reçoit donc pas de lien, et aucune demande n'est enregistrée pour lui.
 
 Le message affiché est le même dans tous les cas — compte trouvé ou non, actif ou non. La page ne dit jamais si un compte existe.
 
@@ -53,14 +53,14 @@ Le cookie porte `selector:validator`. Le selector retrouve la ligne ; du validat
 Un jeton disparaît :
 
 - à la déconnexion, pour l'appareil qui se déconnecte seulement ;
-- au changement de mot de passe, par `user/pwd-edit.php` ou par une réinitialisation, pour **tous** les appareils du compte (`Sentry::revokeRememberedDevices()`). L'appareil depuis lequel la personne change le sien reçoit un jeton neuf ;
+- au changement de mot de passe, par `user/pwd-edit.php` ou par une réinitialisation, pour **tous** les appareils du compte (`Authenticator::revokeRememberedDevices()`). L'appareil depuis lequel la personne change le sien reçoit un jeton neuf ;
 - à l'anonymisation du compte ;
 - à son expiration, au fil des connexions suivantes ;
 - par « Se déconnecter des autres appareils », voir ci-dessous.
 
 ## Se déconnecter des autres appareils
 
-Le profil (`user/dashboard.php`) dit sur combien d'appareils la connexion est mémorisée, et propose de fermer toutes les autres (`Sentry::logoutOtherDevices()`). Supprimer les jetons ne suffit pas : une session déjà ouverte sur un autre appareil survivrait jusqu'à une heure d'inactivité, et indéfiniment tant qu'on y navigue. Le compteur `personne.session_epoch`, copié en session à la connexion, est donc incrémenté ; `restoreUserContext()` ferme toute session dont la copie ne correspond plus.
+Le profil (`user/dashboard.php`) dit sur combien d'appareils la connexion est mémorisée, et propose de fermer toutes les autres (`Authenticator::logoutOtherDevices()`). Supprimer les jetons ne suffit pas : une session déjà ouverte sur un autre appareil survivrait jusqu'à une heure d'inactivité, et indéfiniment tant qu'on y navigue. Le compteur `personne.session_epoch`, copié en session à la connexion, est donc incrémenté ; `restoreUserContext()` ferme toute session dont la copie ne correspond plus.
 
 L'appareil qui le demande reste connecté, avec un jeton neuf s'il était mémorisé. Un administrateur qui gère la fiche peut faire de même pour un compte compromis : le compte est alors déconnecté de tous ses appareils, sans que la session de l'administrateur soit touchée.
 
@@ -72,4 +72,4 @@ Le point d'entrée reste nécessaire — la session est côté serveur, le cooki
 
 Le jeton `form_token_user_logout` est déposé en session par `_header.inc.php` et vaut **pour toute la session**, et non par affichage comme sur `user/login.php` : le bouton « Sortir » est rendu sur toutes les pages, donc dans tous les onglets ouverts, et un jeton à usage unique bloquerait la déconnexion depuis un onglet resté en arrière-plan.
 
-`Sentry::logout()` efface aussi le cookie « Rester connecté-e » et le jeton de cet appareil. Son `setcookie()` doit porter le `path` explicitement : sans lui, PHP retombe sur le répertoire du script appelant, donc `/user`, et le cookie posé sur `/` survit — Sentry rouvre alors une session à la requête suivante. Trois cas sont verrouillés dans `tests/Site/UserLogoutCest.php`, dont celui-là.
+`Authenticator::logout()` efface aussi le cookie « Rester connecté-e » et le jeton de cet appareil. Son `setcookie()` doit porter le `path` explicitement : sans lui, PHP retombe sur le répertoire du script appelant, donc `/user`, et le cookie posé sur `/` survit — Authenticator rouvre alors une session à la requête suivante. Trois cas sont verrouillés dans `tests/Site/UserLogoutCest.php`, dont celui-là.

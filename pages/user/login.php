@@ -89,7 +89,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
              * compte introuvable et un mot de passe faux reçoivent le même message :
              * les distinguer dirait quels comptes existent.
              */
-            $result = $videur->authenticate($champs['pseudo'], $motdepasse, UserLevel::MEMBER);
+            $result = $authenticator->authenticate($champs['pseudo'], $motdepasse, UserLevel::MEMBER);
 
             if (!$result->isSuccess())
             {
@@ -98,7 +98,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
                 exit();
             }
 
-            $videur->logIn($result, $champs['memoriser']);
+            $authenticator->logIn($result, $champs['memoriser']);
 
             // chemins absolus : cette page est en sous-répertoire, « admin/index.php »
             // mènerait à /user/admin/index.php

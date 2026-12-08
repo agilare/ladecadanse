@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use Codeception\Test\Unit;
 use Ladecadanse\Security\AuthenticationFailure;
-use Ladecadanse\Security\Sentry;
+use Ladecadanse\Security\Authenticator;
 use Ladecadanse\UserLevel;
 use PDO;
 use PDOStatement;
@@ -126,7 +126,7 @@ final class AuthenticatorTest extends Unit
         $pdo = $this->createMock(PDO::class);
         $pdo->expects($this->never())->method('prepare');
 
-        $result = (new Sentry($pdo, new NullLogger()))->authenticate('c', self::PASSWORD);
+        $result = (new Authenticator($pdo, new NullLogger()))->authenticate('c', self::PASSWORD);
 
         $this->assertSame(AuthenticationFailure::AccountNotFound, $result->failure);
     }
@@ -160,7 +160,7 @@ final class AuthenticatorTest extends Unit
     /**
      * @param list<array<string, mixed>> $accounts ce que rend la recherche du compte
      */
-    private function authenticator(array $accounts): Sentry
+    private function authenticator(array $accounts): Authenticator
     {
         $pdo = $this->createStub(PDO::class);
         $pdo->method('prepare')->willReturnCallback(function (string $sql) use ($accounts): PDOStatement {
@@ -184,6 +184,6 @@ final class AuthenticatorTest extends Unit
             return $statement;
         });
 
-        return new Sentry($pdo, new NullLogger());
+        return new Authenticator($pdo, new NullLogger());
     }
 }

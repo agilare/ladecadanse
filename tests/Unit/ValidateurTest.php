@@ -208,7 +208,7 @@ final class ValidateurTest extends Unit
     public function testLastErrorWorksWithStringKeys(): void
     {
         // Régression : lastError() indexait numériquement un tableau à clés
-        // textuelles et renvoyait null (cf. Security/Sentry.php).
+        // textuelles et renvoyait null (cf. Security/Authenticator.php).
         $this->validateur->validerLongueurTexte('user', '', 2, 80);
         $last = $this->validateur->lastError();
         $this->assertNotNull($last);

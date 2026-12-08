@@ -17,7 +17,7 @@ use Doctrine\Migrations\AbstractMigration;
  *
  * Pas de clé étrangère : `personne` est en MyISAM. Les lignes d'un compte anonymisé sont
  * effacées par `Personne::anonymize()`, celles d'un mot de passe changé par
- * `Sentry::revokeRememberedDevices()`.
+ * `Authenticator::revokeRememberedDevices()`.
  *
  * À passer avant la mise en ligne du code : création d'une table vide, que l'ancien code ignore.
  * L'inverse fait tomber toute connexion. `personne.cookie` reste en place, inerte, jusqu'à une

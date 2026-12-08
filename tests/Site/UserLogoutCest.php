@@ -5,7 +5,7 @@ use Tests\Support\SiteTester;
 /**
  * Déconnexion (user/logout.php).
  *
- * La page a longtemps vécu à la racine du site, et `Sentry::logout()` efface le cookie
+ * La page a longtemps vécu à la racine du site, et `Authenticator::logout()` efface le cookie
  * « Rester connecté-e » par un `setcookie()` dont le path était omis : PHP retombait alors
  * sur le répertoire du script appelant, soit « / », et l'oubli restait invisible. Passée
  * sous user/, la même ligne visait « /user » et laissait intact le cookie posé sur « / » ;
@@ -41,7 +41,7 @@ class UserLogoutCest
 
     /**
      * Le cookie doit disparaître, et pas seulement la session : tant qu'il subsiste,
-     * `Sentry` rouvre une session au chargement suivant.
+     * `Authenticator` rouvre une session au chargement suivant.
      */
     public function logoutDropsTheRememberMeCookie(SiteTester $I)
     {
