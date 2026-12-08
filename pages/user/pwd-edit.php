@@ -81,7 +81,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
     /*
      * Son propre mot de passe se change en donnant l'actuel, superadmin compris : une session
      * laissée ouverte ne doit pas suffire à prendre le compte. Double vérification, comme
-     * Sentry::checkLogin() : password_hash(), puis le sha1 salé historique.
+     * Sentry::authenticate() : password_hash(), puis le sha1 salé historique.
      */
     if ($is_own_account)
     {
@@ -117,7 +117,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
          * Les autres sessions du compte ne correspondent plus à l'empreinte du mot de passe et
          * se ferment à leur requête suivante, y compris quand le superadmin change celui d'un
          * autre ; les appareils mémorisés sont oubliés. La session en cours, elle, reprend la
-         * nouvelle empreinte, sans quoi Sentry::checkSession() la fermerait aussi.
+         * nouvelle empreinte, sans quoi Sentry::restoreUserContext() la fermerait aussi.
          */
         $videur->revokeRememberedDevices($idP);
 

@@ -163,6 +163,7 @@ $connectorPdo = DbConnectorPdo::getInstance();
 $authorization = new Authorization(new AuthorizationRepository($connectorPdo->getPDO()));
 
 $videur = new Sentry($connectorPdo->getPDO(), $logger);
+$videur->restoreUserContext();
 
 $tplEngine = new TemplateEngine(__DIR__ . "/../resources/templates/");
 

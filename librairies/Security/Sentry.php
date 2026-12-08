@@ -18,7 +18,7 @@ class Sentry
     /**
      * Colonnes du compte lues à chaque vérification. Listées une fois : les trois
      * points d'entrée (session, formulaire, cookie) doivent remplir le même tableau,
-     * puisque tous trois débouchent sur initSession().
+     * puisque tous trois débouchent sur initSession(). `gds` ne sert qu'à authenticate().
      */
     private const USER_COLUMNS = 'idPersonne, pseudo, mot_de_passe, groupe, region, email, gds, session_epoch';
 
@@ -37,7 +37,18 @@ class Sentry
     public function __construct(private readonly PDO $pdo, private readonly LoggerInterface $logger)
     {
         $this->rememberTokens = new RememberTokens($pdo);
+    }
 
+    /**
+     * Retrouve qui navigue : par sa session si elle se vérifie encore, sinon par le cookie
+     * « Rester connecté-e ».
+     *
+     * À appeler une fois par requête, après session_start(). Hors du constructeur :
+     * requêtes SQL, session_regenerate_id() et setcookie() ne doivent pas partir de la
+     * seule instanciation (#218).
+     */
+    public function restoreUserContext(): void
+    {
         if (!isset($_SESSION['logged']))
         {
             $this->sessionDefaults();
@@ -50,14 +61,14 @@ class Sentry
              * passe changé ailleurs) doit être vidée : sans quoi elle conserve ses
              * variables, et seul Authorization::checkGroup() barre encore la route.
              */
-            if (!$this->checkSession())
+            if (!$this->restoreFromSession())
             {
                 $this->clearUserSession();
             }
         }
         else if (!empty($_COOKIE[self::REMEMBER_COOKIE]) && is_string($_COOKIE[self::REMEMBER_COOKIE]))
         {
-            $this->checkRemembered($_COOKIE[self::REMEMBER_COOKIE]);
+            $this->restoreFromRememberCookie($_COOKIE[self::REMEMBER_COOKIE]);
         }
     }
 
@@ -76,10 +87,11 @@ class Sentry
         return hash('sha256', $motDePasse);
     }
 
-    /*
-     * Si l'utilisateur est déjà loggé -> si la session est déjà remplie avec les valeurs de login
+    /**
+     * Vérifie que la session ouverte désigne toujours un compte actif, au mot de passe
+     * et au compteur de sessions inchangés, puis rafraîchit ses variables.
      */
-    public function checkSession(): bool
+    private function restoreFromSession(): bool
     {
         if (empty($_SESSION['SidPersonne']) || empty($_SESSION['pass_fingerprint']))
         {
@@ -157,17 +169,16 @@ class Sentry
     }
 
     /**
-     * Vérifie un couple identifiant / mot de passe saisi dans un formulaire, et ouvre
-     * la session si tout concorde.
+     * Vérifie un couple identifiant / mot de passe, sans ouvrir de session : c'est
+     * logIn() qui le fait, sur un résultat réussi.
      *
-     * @param string $user         Nom de membre ou e-mail à évaluer
-     * @param string $pass         Mot de passe à évaluer
-     * @param int    $group        (1 à 12) Niveau de groupe le moins privilégié accepté
-     * @param string $goodRedirect Lien en cas de login réussi
-     * @param string $badRedirect  Lien en cas de login raté
-     * @param bool   $memoriser    Poser le cookie de connexion persistante
+     * Ne touche ni à la session, ni aux cookies, ni aux en-têtes — seulement à la base,
+     * pour dater la connexion et remettre à niveau le stockage du mot de passe.
+     *
+     * @param string $user  Nom de membre ou e-mail
+     * @param int    $group (1 à 12) Niveau le moins privilégié accepté, voir UserLevel
      */
-    public function checkLogin(string $user = '', string $pass = '', int $group = UserLevel::MEMBER, string $goodRedirect = '', string $badRedirect = '', bool $memoriser = false): bool
+    public function authenticate(string $user, string $pass, int $group = UserLevel::MEMBER): AuthenticationResult
     {
         // Bornes de sûreté : la validation fine des saisies revient au formulaire, ici on
         // écarte seulement ce qui n'a aucune chance de correspondre à un compte. La borne
@@ -178,14 +189,7 @@ class Sentry
         // sinon on crée des comptes dont le mot de passe est refusé ici avant d'être vérifié.
         if (mb_strlen($user) < 2 || mb_strlen($user) > 100 || mb_strlen($pass) < 4 || mb_strlen($pass) > 100)
         {
-            unset($this->userdata);
-
-            if ($badRedirect)
-            {
-                header("Location: " . $badRedirect);
-            }
-
-            return false;
+            return AuthenticationResult::failed(AuthenticationFailure::AccountNotFound);
         }
 
         /*
@@ -218,14 +222,8 @@ class Sentry
             // Le nombre de comptes dit l'ampleur de l'ambiguïté, le domaine dit où
             // chercher : ensemble ils suffisent au diagnostic sans porter l'adresse.
             $this->logger->notice('[Sentry] login failed, ambiguous email', ['domaine' => LogSafe::email($user), 'comptes' => count($comptes)]);
-            unset($this->userdata);
 
-            if ($badRedirect)
-            {
-                header("Location: " . preg_replace('/msg=[^&]*/', 'msg=email_ambigu', $badRedirect));
-            }
-
-            return false;
+            return AuthenticationResult::failed(AuthenticationFailure::AmbiguousEmail);
         }
 
         // pseudo est unique : plus d'une ligne ne peut venir que d'un e-mail, traité ci-dessus
@@ -235,84 +233,74 @@ class Sentry
             // touche que la seconde. Garder la saisie a une valeur de sécurité — repérer
             // un bourrage d'identifiants — que le seul domaine conserve.
             $this->logger->notice('[Sentry] login failed, user not found', ['user' => LogSafe::email($user)]);
-            unset($this->userdata);
 
-            if ($badRedirect)
-            {
-                header("Location: " . $badRedirect);
-            }
-
-            return false;
+            return AuthenticationResult::failed(AuthenticationFailure::AccountNotFound);
         }
 
-        $this->userdata = $comptes[0];
+        $account = $comptes[0];
 
-        $isPassCorrectOldMethod = hash_equals((string) $this->userdata['mot_de_passe'], sha1($this->userdata['gds'] . sha1($pass)));
-        $isPassCorrectNewMethod = password_verify($pass, (string) $this->userdata['mot_de_passe']);
+        $isPassCorrectOldMethod = hash_equals((string) $account['mot_de_passe'], sha1($account['gds'] . sha1($pass)));
+        $isPassCorrectNewMethod = password_verify($pass, (string) $account['mot_de_passe']);
 
         if (!$isPassCorrectOldMethod && !$isPassCorrectNewMethod)
         {
             // le numéro de compte accompagne le nom d'utilisateur, qui est facultatif : sans
             // lui, une ligne de journal ne dit plus de qui elle parle
-            $this->logger->notice('[Sentry] login failed, wrong password', ['user' => $this->userdata['pseudo'], 'idP' => (int) $this->userdata['idPersonne']]);
-            unset($this->userdata);
+            $this->logger->notice('[Sentry] login failed, wrong password', ['user' => $account['pseudo'], 'idP' => (int) $account['idPersonne']]);
 
-            if ($badRedirect)
-            {
-                header("Location: " . $badRedirect);
-            }
-
-            return false;
+            return AuthenticationResult::failed(AuthenticationFailure::WrongPassword);
         }
 
         // le stockage historique (sha1 salé) et les hash devenus trop faibles sont remis à
         // niveau ici, à la seule occasion où le mot de passe est connu en clair
-        if ($isPassCorrectOldMethod || password_needs_rehash((string) $this->userdata['mot_de_passe'], PASSWORD_DEFAULT))
+        if ($isPassCorrectOldMethod || password_needs_rehash((string) $account['mot_de_passe'], PASSWORD_DEFAULT))
         {
-            $this->userdata['mot_de_passe'] = password_hash($pass, PASSWORD_DEFAULT);
+            $account['mot_de_passe'] = password_hash($pass, PASSWORD_DEFAULT);
 
             $stmt = $this->pdo->prepare(
                 "UPDATE personne SET last_login = NOW(), inactivity_notified_at = NULL, mot_de_passe = :hash, gds = ''
                  WHERE idPersonne = :idP"
             );
-            $stmt->execute([':hash' => $this->userdata['mot_de_passe'], ':idP' => (int) $this->userdata['idPersonne']]);
+            $stmt->execute([':hash' => $account['mot_de_passe'], ':idP' => (int) $account['idPersonne']]);
         }
         else
         {
             // inactivity_notified_at repart à NULL : qui revient après un avertissement
             // d'inactivité retrouve son délai complet (voir InactiveAccountRetention)
             $stmt = $this->pdo->prepare("UPDATE personne SET last_login = NOW(), inactivity_notified_at = NULL WHERE idPersonne = :idP");
-            $stmt->execute([':idP' => (int) $this->userdata['idPersonne']]);
+            $stmt->execute([':idP' => (int) $account['idPersonne']]);
         }
+
+        return AuthenticationResult::succeeded($account);
+    }
+
+    /**
+     * Ouvre la session du compte qu'authenticate() vient de reconnaître.
+     *
+     * @param bool $remember Poser le cookie de connexion persistante
+     */
+    public function logIn(AuthenticationResult $result, bool $remember = false): void
+    {
+        // account() lève une LogicException sur un résultat en échec
+        $this->userdata = $result->account();
 
         session_regenerate_id(true); // to avoid session fixation attack
         $this->initSession();
 
         // un nouveau jeton par appareil : ceux des autres appareils restent valides
-        if ($memoriser)
+        if ($remember)
         {
             $this->setRememberCookie($this->rememberTokens->issue((int) $this->userdata['idPersonne']));
         }
 
         $this->logger->info('[Sentry] login', ['user' => $_SESSION["user"], 'idP' => (int) $_SESSION['SidPersonne']]);
-
-        // exception pour admin ; chemin absolu, sinon la destination dépend du dossier
-        // de la page de connexion (« user/admin/index.php » depuis user/login.php)
-        if ((int) $this->userdata['groupe'] === UserLevel::SUPERADMIN)
-        {
-            $goodRedirect = "/admin/index.php";
-        }
-
-        if ($goodRedirect)
-        {
-            header("Location: " . $goodRedirect);
-            exit();
-        }
-
-        return true;
     }
 
-    public function checkRemembered(string $cookie): bool
+    /**
+     * Ouvre une session à partir du cookie « Rester connecté-e », ou l'efface s'il ne
+     * mène plus à un compte actif.
+     */
+    private function restoreFromRememberCookie(string $cookie): bool
     {
         $token = $this->rememberTokens->consume($cookie);
         $userdata = false;
@@ -367,7 +355,7 @@ class Sentry
     /**
      * Remplit les variables de session à partir de $this->userdata.
      */
-    public function initSession(): void
+    private function initSession(): void
     {
         $stmt = $this->pdo->prepare(
             "SELECT idAffiliation FROM affiliation WHERE idPersonne = :idP AND genre = 'lieu'"
@@ -393,7 +381,7 @@ class Sentry
      *
      * Qui change son mot de passe parce qu'il le croit compromis doit pouvoir compter que les
      * autres appareils sont déconnectés : la session ouverte ailleurs l'est déjà par
-     * l'empreinte (checkSession()), le cookie ne l'était pas. Si c'est la personne connectée qui
+     * l'empreinte (restoreFromSession()), le cookie ne l'était pas. Si c'est la personne connectée qui
      * change le sien depuis un appareil mémorisé, celui-ci reçoit un jeton neuf et le reste.
      */
     public function revokeRememberedDevices(int $idPersonne): void
@@ -411,7 +399,7 @@ class Sentry
      *
      * Les jetons seuls ne suffisent pas : une session déjà ouverte sur un autre appareil
      * survivrait jusqu'à une heure d'inactivité, et indéfiniment tant qu'on y navigue. Le
-     * compteur `session_epoch` la ferme à sa requête suivante (checkSession()). Si c'est la
+     * compteur `session_epoch` la ferme à sa requête suivante (restoreFromSession()). Si c'est la
      * personne connectée qui le demande, sa propre session et son appareil restent ouverts.
      */
     public function logoutOtherDevices(int $idPersonne): void
@@ -460,7 +448,7 @@ class Sentry
         ]);
     }
 
-    public function sessionDefaults(): void
+    private function sessionDefaults(): void
     {
         $_SESSION['logged'] = false;
     }

@@ -71,7 +71,7 @@ class InactiveAccountRetention
      * Les deux `NOT EXISTS` sont un filet, et ils ne sont pas théoriques : au 01.10.2026, la
      * production comptait 5 464 comptes au-dessus du seuil, dont **140 avaient contribué dans les
      * trois ans**. La date de connexion ment pour eux — jusqu'au correctif du même jour,
-     * Sentry::checkRemembered() ne la mettait pas à jour, si bien qu'un contributeur revenant par
+     * Sentry::restoreFromRememberCookie() ne la mettait pas à jour, si bien qu'un contributeur revenant par
      * le cookie « rester connecté-e » gardait la date de sa dernière saisie de mot de passe. Le
      * correctif ne vaut que pour l'avenir ; ce que le compte a produit, lui, se lit dans le passé.
      *
