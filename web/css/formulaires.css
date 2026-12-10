@@ -551,6 +551,60 @@ font-family:Georgia;
 	color:green;
 }
 
+.msg_ok_copy > p.copy-result-lead
+{
+	margin:4px 0 10px;
+	font-size:1.1em;
+}
+
+/* Aucune copie créée : toutes les dates demandées étaient déjà occupées */
+.msg_ok_copy--nothing
+{
+	border-color:#d97706;
+	background-color:#fff4e5;
+}
+
+.msg_ok_copy--nothing > p:first-child::before
+{
+	content:"\f071";
+	color:#d97706;
+}
+
+.copy-result-title
+{
+	max-width:220px;
+}
+
+/* Date sautée : l'événement s'y trouvait déjà */
+.copy-result-skipped td
+{
+	background-color:#fff4e5;
+	color:#5b2a05;
+}
+
+.copy-result-note,
+.copy-result-links,
+.copy-confirm-form
+{
+	margin:1em 0 0;
+}
+
+.copy-form-help
+{
+	margin:0 0 1em .3em;
+	padding-left:1.2em;
+	list-style:disc;
+	line-height:1.5em;
+}
+
+/* Annonce du nombre de copies, remplie par forms.js */
+.copy-range-preview
+{
+	min-height:1.5em;
+	margin:0 0 10px 30px;
+	font-weight:bold;
+}
+
 .readonly
 {
     background: #eee;
