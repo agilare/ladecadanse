@@ -228,6 +228,22 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
             return $day . " " . $time;
         };
 
+        /*
+         * Date d'une ligne du tableau de résultat, en trois morceaux de largeur fixe (jour de la
+         * semaine, quantième, mois) pour que les dates se lisent en colonnes d'une ligne à
+         * l'autre. L'année n'est précisée que si elle n'est pas l'année en cours.
+         */
+        $copyResultDateHtml = static function (string $date): string
+        {
+            $dt = new DateTimeImmutable($date);
+            $day = (int) $dt->format('j');
+            $year = $dt->format('Y') !== date('Y') ? ' ' . $dt->format('Y') : '';
+
+            return '<span class="copy-result-date-weekday">' . DateHelper::isoToDayName($date) . '</span>'
+                . '<span class="copy-result-date-day">' . $day . ($day === 1 ? '<sup>er</sup>' : '') . '</span>'
+                . '<span class="copy-result-date-month">' . DateHelper::monthName((int) $dt->format('n')) . $year . '</span>';
+        };
+
         $titre_html = sanitizeForHtml($tab_event_source['titre']);
         $table_html = '';
         $created_nb = 0;
@@ -253,13 +269,15 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
             $tab_event_copied['horaire_debut'] = $shiftSchedule((string) $tab_event_source['horaire_debut'], $target_date);
             $tab_event_copied['horaire_fin'] = $shiftSchedule((string) $tab_event_source['horaire_fin'], $target_date);
 
-            $schedule_html = EvenementRenderer::schedulesToHhMm($tab_event_copied['horaire_debut'], $tab_event_copied['horaire_fin'], $target_date);
+            $schedule_html = '<span class="copy-result-hours">' . EvenementRenderer::schedulesToHhMm($tab_event_copied['horaire_debut'], $tab_event_copied['horaire_fin'], $target_date) . '</span>';
             if (!empty($tab_event_copied['horaire_complement']))
             {
                 $schedule_html .= "<br>" . sanitizeForHtml($tab_event_copied['horaire_complement']);
             }
-            $row_start_html = '<td class="copy-result-title">' . $titre_html . '</td>'
-                . '<td><strong>' . DateHelper::isoToFr($target_date) . '</strong></td>'
+            // titre cliquable, dans un nouvel onglet : vers la copie créée, ou vers l'événement
+            // déjà présent à cette date quand elle est sautée
+            $titleCellHtml = static fn (int $eventId): string => '<td class="copy-result-title"><a href="/event/evenement.php?idE=' . $eventId . '" target="_blank" title="Voir l\'événement (nouvel onglet)">' . $titre_html . '</a></td>';
+            $row_rest_html = '<td class="copy-result-date">' . $copyResultDateHtml($target_date) . '</td>'
                 . '<td>' . $schedule_html . '</td>';
 
             /*
@@ -285,27 +303,31 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
             }
 
             $skip_reason_html = '';
+            // l'événement déjà présent à cette date, vers lequel pointe le titre de la ligne
+            $skip_event_id = 0;
             if ($similar_source !== null)
             {
                 $skip_reason_html = "c'est la date de l'événement d'origine";
+                $skip_event_id = (int) $similar_source['idEvenement'];
             }
             elseif ($similar_same_time !== null)
             {
-                $skip_reason_html = 'déjà à l\'agenda à la même heure <a href="/event/evenement.php?idE=' . (int) $similar_same_time['idEvenement'] . '">Voir</a>';
+                $skip_reason_html = 'déjà à l\'agenda à la même heure';
+                $skip_event_id = (int) $similar_same_time['idEvenement'];
             }
             elseif ($similar_events !== [] && !$is_confirming_similar)
             {
                 $similar_event = $similar_events[0];
                 $similar_schedule_html = EvenementRenderer::schedulesToHhMm((string) $similar_event['horaire_debut'], (string) $similar_event['horaire_fin'], $target_date);
-                $skip_reason_html = 'déjà à l\'agenda' . ($similar_schedule_html !== '' ? ' (' . $similar_schedule_html . ')' : '')
-                    . ' <a href="/event/evenement.php?idE=' . (int) $similar_event['idEvenement'] . '">Voir</a>';
+                $skip_reason_html = 'déjà à l\'agenda' . ($similar_schedule_html !== '' ? ' (' . $similar_schedule_html . ')' : '');
+                $skip_event_id = (int) $similar_event['idEvenement'];
                 $confirmable_dates[] = $target_date;
             }
 
             if ($skip_reason_html !== '')
             {
                 $skipped_nb++;
-                $table_html .= '<tr class="copy-result-skipped">' . $row_start_html . '<td><strong>Non copié</strong> : ' . $skip_reason_html . '</td></tr>';
+                $table_html .= '<tr class="copy-result-skipped">' . $titleCellHtml($skip_event_id) . $row_rest_html . '<td><strong>Non copié</strong> : ' . $skip_reason_html . '</td></tr>';
                 continue;
             }
 
@@ -348,11 +370,12 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 					$connector->query("UPDATE evenement SET " . implode(', ', $sql_fichiers) . " WHERE idEvenement=" . (int) $nouv_id);
 				}
 
-				// lien d'édition de l'événement juste copié pour l'auteur ou les membres
-				$edition = " <a href=\"/event/edit.php?action=editer&idE=".(int)$nouv_id."\" title=\"Éditer l'événement\">".$iconeEditer."Modifier</a>";
-
-                $table_html .= '<tr>' . $row_start_html
-                    . '<td>' . $edition . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" title="Modifier cet événement" target="_blank">&nbsp;&nbsp;<i class="fa fa-external-link" aria-hidden="true"></i></a>&nbsp;&nbsp;&nbsp;<a href="#" id="btn_event_del_' . (int) $nouv_id . '" class="btn_event_del action_supprimer" data-id=' . (int) $nouv_id . ' data-token="' . SecurityToken::getToken() . '">Supprimer</a></td>'
+				// actions sur la copie, en icônes : modifier (nouvel onglet), supprimer
+                $table_html .= '<tr>' . $titleCellHtml((int) $nouv_id) . $row_rest_html
+                    . '<td class="copy-result-actions">'
+                    . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" target="_blank" title="Modifier l\'événement (nouvel onglet)" aria-label="Modifier l\'événement (nouvel onglet)">' . $iconeEditer . '</a>'
+                    . '<a href="#" id="btn_event_del_' . (int) $nouv_id . '" class="btn_event_del action_supprimer" data-id=' . (int) $nouv_id . ' data-token="' . SecurityToken::getToken() . '" title="Supprimer l\'événement" aria-label="Supprimer l\'événement"></a>'
+                    . '</td>'
                     . '</tr>';
 
                 if (!empty($tab_event_copied['flyer']))
