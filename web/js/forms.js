@@ -83,17 +83,23 @@ function updateCopyRangePreview() {
     const toValue = document.getElementById('date-to').value.trim();
     const to = toValue === '' ? from : parseAppDate(toValue);
 
+    // 'fr' et non 'fr-CH', qui écrit « lundi, 26 avril 2027 »
+    const formatDate = new Intl.DateTimeFormat('fr', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+
+    // aide du 2e champ : nomme le jour du 1er, seul visé quand le 2e reste vide, au format
+    // de la saisie (jj.mm.aaaa)
+    const fromAppDate = from ? [String(from.getDate()).padStart(2, '0'), String(from.getMonth() + 1).padStart(2, '0'), from.getFullYear()].join('.') : '';
+    document.getElementById('copy-to-hint-date').textContent = from ? `le ${fromAppDate}` : 'un seul jour';
+
     if (!from || !to) {
         copyRangePreview.textContent = '';
         return;
     }
     if (from > to) {
-        copyRangePreview.textContent = 'La première date doit être avant la deuxième.';
+        copyRangePreview.textContent = 'La première date doit être avant la deuxième';
         return;
     }
 
-    // 'fr' et non 'fr-CH', qui écrit « lundi, 26 avril 2027 »
-    const formatDate = new Intl.DateTimeFormat('fr',{weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
     const maxDates = Number(copyRangePreview.dataset.maxDates);
     const [sourceYear, sourceMonth, sourceDay] = copyRangePreview.dataset.sourceDate.split('-').map(Number);
     const source = new Date(sourceYear, sourceMonth - 1, sourceDay);
@@ -103,23 +109,24 @@ function updateCopyRangePreview() {
     const hasSourceDate = from <= source && source <= to;
     const copiesNb = Math.min(daysNb, maxDates) - (hasSourceDate ? 1 : 0);
 
-    let text;
+    // phrases sans point final, séparées par un point quand il y en a plusieurs
+    const sentences = [];
     if (copiesNb === 0) {
-        text = 'Aucune copie : l’événement d’origine est déjà à cette date.';
+        sentences.push('Aucune copie : l’événement d’origine est déjà à cette date');
     }
-    else if (copiesNb === 1 && daysNb === 1) {
-        text = `1 copie sera créée, le ${formatDate.format(from)}.`;
+    else if (copiesNb === 1) {
+        sentences.push('1 copie sera créée');
     }
     else {
-        text = `${copiesNb} ${copiesNb > 1 ? 'copies seront créées' : 'copie sera créée'}, une par jour, du ${formatDate.format(from)} au ${formatDate.format(to)}.`;
+        sentences.push(`${copiesNb} copies seront créées, une par jour`);
     }
     if (hasSourceDate && copiesNb > 0) {
-        text += ` Le ${formatDate.format(source)} est ignoré : l’événement d’origine y est déjà.`;
+        sentences.push(`Le ${formatDate.format(source)} est ignoré : l’événement d’origine y est déjà`);
     }
     if (daysNb > maxDates) {
-        text += ` La copie s’arrêtera aux ${maxDates} premières dates.`;
+        sentences.push(`La copie s’arrêtera aux ${maxDates} premières dates`);
     }
-    copyRangePreview.textContent = text;
+    copyRangePreview.textContent = sentences.join('. ');
 }
 
 // la librairie écrit la valeur du champ après avoir appelé onSelect/onClear : lire au tour suivant

@@ -412,6 +412,9 @@ $extra_css = ["formulaires"];
 $copy_result = $_SESSION['copierEvenement_flash_msg'] ?? [];
 unset($_SESSION['copierEvenement_flash_msg']);
 
+// horaire de l'événement d'origine, rappelé dans le titre ; vide s'il n'en a pas
+$source_schedule_html = EvenementRenderer::schedulesToHhMm((string) $tab_even['e_horaire_debut'], (string) $tab_even['e_horaire_fin'], (string) $tab_even['e_dateEvenement']);
+
 $copy_form_action = basename(__FILE__) . "?action=coller&amp;idE=" . (int) $get['idE'];
 
 include("../_header.inc.php");
@@ -420,7 +423,7 @@ include("../_header.inc.php");
 <main id="contenu" class="colonne">
 
     <header id="entete_contenu">
-        <h1 style="width:100%">Copier un événement vers d’autres dates</h1>
+        <h1 class="copy-title">Copier l’événement du <?= DateHelper::isoToFr((string) $tab_even['e_dateEvenement'], 'annee', showDayOfWeek: false) ?><?php if ($source_schedule_html !== '') : ?> (<?= $source_schedule_html ?>)<?php endif; ?> vers d’autres dates</h1>
         <div class="spacer"></div>
     </header>
 
@@ -474,24 +477,28 @@ include("../_header.inc.php");
         <form method="post" id="ajouter_editer" class="js-submit-freeze-wait" style="margin:0;background:#efefef;border-radius: 4px;" enctype="multipart/form-data" action="<?= $copy_form_action ?>">
 
             <fieldset>
-                <legend style="font-size:1em;margin-left:-1em">Copier l’événement ci-dessus vers d’autres dates (1 copie par jour)</legend>
-
                 <ul class="copy-form-help">
-                    <li>L’événement ci-dessus reste à sa date : indiquez uniquement les <strong>nouvelles</strong> dates.</li>
-                    <li>Chaque copie est un événement <strong>indépendant</strong> : une modification faite plus tard ne se répercute pas sur les autres, et une nouvelle copie ne remplace pas une précédente.</li>
-                    <li>Dans la page suivante vous pourrez si besoin modifier ou supprimer chaque copie une par une.</li>
+                    <li>l’événement ci-dessus reste à sa date : indiquez uniquement les <strong>nouvelles</strong> dates</li>
+                    <li>chaque copie est un événement <strong>indépendant</strong> : une modification faite plus tard ne se répercute pas sur les autres, et une nouvelle copie ne remplace pas une précédente</li>
+                    <li>dans la page suivante vous pourrez si besoin modifier ou supprimer chaque copie une par une</li>
                 </ul>
 
-                <label for="date-from" style="float:none">du </label><input type="text" name="from" size="9" id="date-from" class="datepicker_from" placeholder="jj.mm.aaaa" required value="<?= sanitizeForHtml($date_du); ?>">
-
-                <span style="position:relative">
-                    <label for="date-to" style="float:none">au </label><input type="text" name="to" size="9" id="date-to" class="datepicker_to" placeholder="jj.mm.aaaa" value="<?= sanitizeForHtml($form_to); ?>">
-                </span>&nbsp;<input id="coller" name="submit" type="submit" class="submit" value="Coller" style="width: 80px;margin-left: 0.6em;">
+                <?php /* grille : les deux champs et le bouton sur une ligne, l'aide du 2e champ sous
+                         celui-ci, l'annonce (remplie par web/js/forms.js) alignée sur « du » */ ?>
+                <div class="copy-dates">
+                    <span class="copy-dates-field">
+                        <label for="date-from" style="float:none">du </label><input type="text" name="from" size="9" id="date-from" class="datepicker_from" placeholder="jj.mm.aaaa" required value="<?= sanitizeForHtml($date_du); ?>">
+                    </span>
+                    <span class="copy-dates-field" style="position:relative">
+                        <label for="date-to" style="float:none">au </label><input type="text" name="to" size="9" id="date-to" class="datepicker_to" placeholder="jj.mm.aaaa" aria-describedby="copy-to-hint" value="<?= sanitizeForHtml($form_to); ?>">
+                    </span>
+                    <input id="coller" name="submit" type="submit" class="submit" value="Coller">
+                    <?php /* le jour est écrit par forms.js d'après le 1er champ */ ?>
+                    <div id="copy-to-hint" class="copy-to-hint">Laisser vide si vous ne collez l’événement que vers <span id="copy-to-hint-date">un seul jour</span></div>
+                    <p id="copy-range-preview" class="copy-range-preview" aria-live="polite" data-source-date="<?= sanitizeForHtml((string) $tab_even['e_dateEvenement']) ?>" data-max-dates="<?= (int) $copy_max_dates ?>"></p>
+                </div>
             </fieldset>
 
-            <div style="margin: 0px 0 10px 30px;font-style: italic;color: #777;">Laissez la 2<sup>e</sup> date vide si vous ne collez l'événement que vers un seul jour.</div>
-            <?php /* rempli par web/js/forms.js : nombre de copies et dates couvertes, avant validation */ ?>
-            <p id="copy-range-preview" class="copy-range-preview" aria-live="polite" data-source-date="<?= sanitizeForHtml((string) $tab_even['e_dateEvenement']) ?>" data-max-dates="<?= (int) $copy_max_dates ?>"></p>
             <?= $verif->getHtmlErreur('dateEvenement') ?>
             <input type="hidden" name="formulaire" value="ok" />
             <input type="hidden" name="token" value="<?=  SecurityToken::getToken(); ?>" />
