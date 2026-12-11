@@ -522,8 +522,8 @@ font-family:Georgia;
  */
 .msg_ok_copy
 {
-	width:94%;
-	margin:2em auto;
+	/* mêmes marges latérales que #entete_contenu : le bandeau s'aligne sur le titre */
+	margin:1em 3% 2em;
 	padding:1em 1% 1em 2.6em;
 	border-top:1px solid green;
 	border-bottom:1px solid green;
@@ -549,6 +549,308 @@ font-family:Georgia;
 	-moz-osx-font-smoothing:grayscale;
 	content:"\f00c";
 	color:green;
+}
+
+.msg_ok_copy > p.copy-result-lead
+{
+	margin:4px 0 10px;
+	font-size:1.1em;
+}
+
+/* Aucune copie créée : toutes les dates demandées étaient déjà occupées */
+.msg_ok_copy--nothing
+{
+	border-color:#d97706;
+	background-color:#fff4e5;
+}
+
+.msg_ok_copy--nothing > p:first-child::before
+{
+	content:"\f071";
+	color:#d97706;
+}
+
+.copy-result-title
+{
+	width:38%;
+}
+
+/* « 19:30 – 22:30 » d'un seul tenant ; le complément d'horaire, lui, peut passer à la ligne */
+.copy-result-hours
+{
+	white-space:nowrap;
+}
+
+/* Jour de la semaine, quantième et mois en morceaux de largeur fixe : les dates se lisent en
+   colonnes d'une ligne à l'autre */
+.copy-result-date
+{
+	font-weight:bold;
+	white-space:nowrap;
+}
+
+.copy-result-date-weekday
+{
+	display:inline-block;
+	width:6.2em;
+}
+
+/* les chiffres calés à droite ; le « er » de « 1er » sort du flux pour ne pas les décaler */
+.copy-result-date-day
+{
+	position:relative;
+	display:inline-block;
+	width:1.3em;
+	margin-right:.9em;
+	text-align:right;
+}
+
+.copy-result-date-day sup
+{
+	position:absolute;
+	top:-.15em;
+	left:100%;
+	font-size:.75em;
+	line-height:1;
+}
+
+/* Actions sur une copie, en icônes seules : des cibles de même boîte, centrées sur la ligne */
+.copy-result-actions
+{
+	text-align:right;
+	white-space:nowrap;
+}
+
+.copy-result-actions a
+{
+	display:inline-flex;
+	align-items:center;
+	justify-content:center;
+	width:26px;
+	height:26px;
+	margin-left:.3em;
+	padding:0;
+	vertical-align:middle;
+}
+
+.copy-result-actions a.action_supprimer::before
+{
+	margin-right:0;
+	font-size:1.35em;
+}
+
+#contenu .msg_ok_copy > p.copy-result-links
+{
+	margin-top:1.8em;
+}
+
+/* la date ne prend que son contenu : le reste va au titre, à l'horaire et à la dernière
+   colonne, qui porte les actions ou la raison d'une date sautée */
+.copy-result-date
+{
+	width:1%;
+}
+
+/* Petits écrans : quatre colonnes ne tiennent pas, le tableau débordait du bandeau. Chaque
+   ligne devient un bloc : titre, puis date et horaire, puis actions */
+@media screen and (max-width: 799.98px)
+{
+	.msg_ok_copy
+	{
+		padding-left:2em;
+	}
+
+	.msg_ok_copy .table,
+	.msg_ok_copy .table tbody,
+	.msg_ok_copy .table tr,
+	.msg_ok_copy .table td
+	{
+		display:block;
+		width:auto;
+	}
+
+	.msg_ok_copy .table thead
+	{
+		display:none;
+	}
+
+	.msg_ok_copy .table tr
+	{
+		padding:.6em 0;
+	}
+
+	.msg_ok_copy .table td
+	{
+		padding:.15em .6em;
+		border:0;
+	}
+
+	.msg_ok_copy .table td.copy-result-actions
+	{
+		text-align:left;
+	}
+
+	.copy-result-actions a:first-child
+	{
+		margin-left:-5px;
+	}
+
+	/* libellé long : le bouton de confirmation passe sur plusieurs lignes au lieu de déborder */
+	.copy-confirm-form .submit
+	{
+		max-width:100%;
+		height:auto;
+		white-space:normal;
+	}
+}
+
+/* Date sautée : l'événement s'y trouvait déjà */
+.copy-result-skipped td
+{
+	background-color:#fff4e5;
+	color:#5b2a05;
+}
+
+#contenu .copy-result-note,
+#contenu .copy-result-links,
+#contenu .copy-confirm-form
+{
+	margin:1em 0 0;
+}
+
+/* Le titre rappelle la date et l'horaire de l'événement d'origine : plus long, donc plus petit */
+#entete_contenu h1.copy-title
+{
+	width:100%;
+	font-size:1.35em;
+	line-height:1.3em;
+}
+
+#ajouter_editer .copy-form-help
+{
+	margin:.4em 0 2.6em .3em;
+	padding-left:1.2em;
+	list-style:disc;
+	line-height:1.5em;
+}
+
+#ajouter_editer .copy-form-help li
+{
+	margin-bottom:.4em;
+}
+
+/* Une grille à cinq colonnes : libellé et champ « du », libellé et champ « au », bouton.
+   Les libellés et les champs en sont des éléments directs (display:contents sur leur
+   enveloppe), ce qui permet de caler l'aide sous le 2e champ lui-même et l'annonce, sur
+   toute la largeur, sous le libellé « du » */
+.copy-dates
+{
+	display:grid;
+	grid-template-columns:repeat(4, auto) 1fr;
+	gap:.5em .4em;
+	align-items:center;
+	justify-items:start;
+	margin:0 0 .6em .3em;
+}
+
+.copy-dates-field
+{
+	display:contents;
+}
+
+#ajouter_editer .copy-dates label
+{
+	width:auto;
+	margin:0;
+	padding:0;
+	text-align:left;
+	width:auto;
+	text-align:left;
+}
+
+#ajouter_editer .copy-dates label[for="date-to"],
+#ajouter_editer .copy-dates .submit
+{
+	margin-left:.8em;
+}
+
+#ajouter_editer .copy-dates .submit
+{
+	width:100px;
+}
+
+.copy-to-hint
+{
+	grid-column:4 / -1;
+	max-width:150px;
+	color:#777;
+	font-style:italic;
+}
+
+/* Annonce du nombre de copies, remplie par forms.js */
+#ajouter_editer .copy-range-preview
+{
+	grid-column:1 / -1;
+	min-height:1.5em;
+	margin:.8em 0 0;
+	padding:0;
+	font-weight:bold;
+}
+
+/* Petits écrans : deux colonnes, chaque champ sous son libellé ; dessous, le bouton sous le
+   1er champ et l'aide sous le 2e.
+   Un <fieldset> ne rétrécit pas sous son contenu sans min-width:0 */
+@media screen and (max-width: 799.98px)
+{
+	#ajouter_editer:has(.copy-dates) fieldset
+	{
+		min-width:0;
+	}
+
+	.copy-dates
+	{
+		grid-template-columns:1fr 1fr;
+		column-gap:1em;
+		align-items:start;
+	}
+
+	.copy-dates-field
+	{
+		display:block;
+	}
+
+	.copy-dates-field input
+	{
+		box-sizing:border-box;
+		max-width:100%;
+	}
+
+	#ajouter_editer .copy-dates label[for="date-to"],
+	#ajouter_editer .copy-dates .submit
+	{
+		margin-left:0;
+	}
+
+	.copy-to-hint
+	{
+		grid-column:2;
+		max-width:none;
+	}
+
+	/* le bouton passe sous l'aide, sur sa propre ligne */
+	#ajouter_editer .copy-dates .submit
+	{
+		grid-column:1 / -1;
+		order:1;
+		justify-self:stretch;
+		width:100%;
+	}
+
+	#ajouter_editer .copy-range-preview
+	{
+		order:2;
+		margin-top:1.6em;
+	}
 }
 
 .readonly

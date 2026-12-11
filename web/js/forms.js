@@ -61,11 +61,91 @@ if ($('input.datepicker-always-visible').length && $('#calendarDiv').length) {
     syncCalendarHeight();
 }
 
-const inputDatepickerFromConfig = {direction: [eventEditStartDate, false], pair: $('input.datepicker_to'), readonly_element: false};
+// event/copy.php : annonce, avant validation, combien de copies seront créées et vers quelles
+// dates. Le serveur reste seul juge : il saute en plus les dates où l'événement existe déjà.
+const copyRangePreview = document.getElementById('copy-range-preview');
+
+function parseAppDate(value) {
+    const parts = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value.trim());
+    if (!parts) {
+        return null;
+    }
+    const date = new Date(Number(parts[3]), Number(parts[2]) - 1, Number(parts[1]));
+    // 31.02 : Date reporte au mois suivant au lieu de refuser
+    return date.getDate() === Number(parts[1]) && date.getMonth() === Number(parts[2]) - 1 ? date : null;
+}
+
+function updateCopyRangePreview() {
+    if (!copyRangePreview) {
+        return;
+    }
+    const from = parseAppDate(document.getElementById('date-from').value);
+    const toValue = document.getElementById('date-to').value.trim();
+    const to = toValue === '' ? from : parseAppDate(toValue);
+
+    // 'fr' et non 'fr-CH', qui écrit « lundi, 26 avril 2027 »
+    const formatDate = new Intl.DateTimeFormat('fr', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+
+    // aide du 2e champ : nomme le jour du 1er, seul visé quand le 2e reste vide, au format
+    // de la saisie (jj.mm.aaaa)
+    const fromAppDate = from ? [String(from.getDate()).padStart(2, '0'), String(from.getMonth() + 1).padStart(2, '0'), from.getFullYear()].join('.') : '';
+    document.getElementById('copy-to-hint-date').textContent = from ? `le ${fromAppDate}` : 'un seul jour';
+
+    if (!from || !to) {
+        copyRangePreview.textContent = '';
+        return;
+    }
+    if (from > to) {
+        copyRangePreview.textContent = 'La première date doit être avant la deuxième';
+        return;
+    }
+
+    const maxDates = Number(copyRangePreview.dataset.maxDates);
+    const [sourceYear, sourceMonth, sourceDay] = copyRangePreview.dataset.sourceDate.split('-').map(Number);
+    const source = new Date(sourceYear, sourceMonth - 1, sourceDay);
+
+    // Math.round : un jour de changement d'heure dure 23 ou 25 h
+    const daysNb = Math.round((to - from) / 86400000) + 1;
+    const hasSourceDate = from <= source && source <= to;
+    const copiesNb = Math.min(daysNb, maxDates) - (hasSourceDate ? 1 : 0);
+
+    // phrases sans point final, séparées par un point quand il y en a plusieurs
+    const sentences = [];
+    if (copiesNb === 0) {
+        sentences.push('Aucune copie : l’événement d’origine est déjà à cette date');
+    }
+    else if (copiesNb === 1) {
+        sentences.push('1 copie sera créée');
+    }
+    else {
+        sentences.push(`${copiesNb} copies seront créées, une par jour`);
+    }
+    if (hasSourceDate && copiesNb > 0) {
+        sentences.push(`Le ${formatDate.format(source)} est ignoré : l’événement d’origine y est déjà`);
+    }
+    if (daysNb > maxDates) {
+        sentences.push(`La copie s’arrêtera aux ${maxDates} premières dates`);
+    }
+    copyRangePreview.textContent = sentences.join('. ');
+}
+
+// la librairie écrit la valeur du champ après avoir appelé onSelect/onClear : lire au tour suivant
+const copyRangePreviewCallbacks = {
+    onSelect: () => setTimeout(updateCopyRangePreview, 0),
+    onClear: () => setTimeout(updateCopyRangePreview, 0),
+};
+
+const inputDatepickerFromConfig = {direction: [eventEditStartDate, false], pair: $('input.datepicker_to'), readonly_element: false, ...copyRangePreviewCallbacks};
 $('input.datepicker_from').Zebra_DatePicker({...ZebraDatepickerBasicConfig, ...inputDatepickerFromConfig});
 
-const inputDatepickerToConfig = {direction: 1, readonly_element: false};
+const inputDatepickerToConfig = {direction: 1, readonly_element: false, ...copyRangePreviewCallbacks};
 $('input.datepicker_to').Zebra_DatePicker({...ZebraDatepickerBasicConfig, ...inputDatepickerToConfig});
+
+if (copyRangePreview) {
+    // saisie au clavier, sans passer par le calendrier
+    $('#date-from, #date-to').on('input change', updateCopyRangePreview);
+    updateCopyRangePreview();
+}
 
 const confirmDuplicateCheckbox = document.querySelector('.duplicate-warning input[name="confirm_duplicate"]');
 if (confirmDuplicateCheckbox) {

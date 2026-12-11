@@ -5761,15 +5761,15 @@
       "id": "e48d845c-01ab-4759-91ec-16ddbd5537c0",
       "comment": "click Supprimer 2e evenement",
       "command": "click",
-      "target": "xpath=//main[@id='contenu']/div/table/tbody/tr[2]/td[4]/a[3]",
+      "target": "xpath=//main[@id='contenu']/div/table/tbody/tr[2]/td[4]/a[2]",
       "targets": [
         ["id=btn_event_del_2908", "id"],
         ["css=#btn_event_del_2908", "css:finder"],
         ["xpath=(//a[contains(text(),'Supprimer')])[2]", "xpath:link"],
         ["xpath=//a[@id='btn_event_del_2908']", "xpath:attributes"],
-        ["xpath=//main[@id='contenu']/div/table/tbody/tr[2]/td[4]/a[3]", "xpath:idRelative"],
+        ["xpath=//main[@id='contenu']/div/table/tbody/tr[2]/td[4]/a[2]", "xpath:idRelative"],
         ["xpath=(//a[contains(@href, '#')])[6]", "xpath:href"],
-        ["xpath=//tr[2]/td[4]/a[3]", "xpath:position"]
+        ["xpath=//tr[2]/td[4]/a[2]", "xpath:position"]
       ],
       "value": ""
     }, {

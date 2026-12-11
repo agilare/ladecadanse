@@ -94,65 +94,105 @@ if (!$authorization->isPersonneAllowedToEditEvenement($_SESSION, $tab_even))
 
 $verif = new Validateur();
 
-//jour de destination
-$jour = '';
-$mois = '';
-$annee = '';
-//fin de la tranche de destination si collage sur plusieurs jours
-$jour2 = '';
-$mois2 = '';
-$annee2 = '';
+// plafond de dates traitées par soumission, afin de ménager les ressources du système
+$copy_max_dates = 100;
 
-$tab_event_copied = [];
+// valeurs réaffichées dans le formulaire après une erreur
+$form_from = '';
+$form_to = '';
+
 if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 {
-    $date_from = strip_tags((string) $_POST['from']);
-    $date_to = strip_tags((string) $_POST['to']);
+    $date_auj = date('Y-m-d');
 
-    $date_from_parts = explode(".", $date_from);
-    $date_to_parts = explode(".", $date_to);
+    /*
+     * Second passage : l'utilisateur a vu que l'événement existait déjà à ces dates, à une
+     * autre heure, et demande de l'y ajouter quand même. Les dates arrivent en liste (ISO),
+     * et non plus en plage.
+     */
+    $is_confirming_similar = !empty($_POST['confirm_similar']);
 
-    $jour2 = $jour = stripslashes($date_from_parts[0]);
-    $mois2 = $mois = stripslashes($date_from_parts[1]);
-    $annee2 = $annee = stripslashes($date_from_parts[2]);
+    /** @var list<string> $target_dates dates ISO de destination, dans l'ordre */
+    $target_dates = [];
+    $is_truncated = false;
 
-    if (!empty($date_to))
+    if ($is_confirming_similar)
     {
-        $jour2 = stripslashes($date_to_parts[0]);
-        $mois2 = stripslashes($date_to_parts[1]);
-        $annee2 = stripslashes($date_to_parts[2]);
+        $posted_dates = is_array($_POST['dates'] ?? null) ? $_POST['dates'] : [];
+        foreach ($posted_dates as $posted_date)
+        {
+            if (!is_string($posted_date))
+            {
+                continue;
+            }
+            $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $posted_date);
+            if ($dt === false || $dt->format('Y-m-d') !== $posted_date || $posted_date < $date_auj)
+            {
+                continue;
+            }
+            $target_dates[$posted_date] = $posted_date;
+        }
+        $target_dates = array_values($target_dates);
+        sort($target_dates);
+
+        if ($target_dates === [])
+        {
+            $verif->setErreur("dateEvenement", "Aucune date valide à ajouter");
+        }
+    }
+    else
+    {
+        $form_from = trim(strip_tags((string) ($_POST['from'] ?? '')));
+        $form_to = trim(strip_tags((string) ($_POST['to'] ?? '')));
+
+        // jj.mm.aaaa, zéros initiaux facultatifs ; null si la date n'existe pas (31.02)
+        $parseAppDate = static function (string $value): ?DateTimeImmutable
+        {
+            $dt = DateTimeImmutable::createFromFormat('!j.n.Y', $value);
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($dt === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)))
+            {
+                return null;
+            }
+            return $dt;
+        };
+
+        $date_from = $parseAppDate($form_from);
+        // 2e date vide : collage vers un seul jour
+        $date_to = $form_to === '' ? $date_from : $parseAppDate($form_to);
+
+        if ($date_from === null)
+        {
+            $verif->setErreur("dateEvenement", "Cette date n'existe pas");
+        }
+        elseif ($date_to === null)
+        {
+            $verif->setErreur("dateEvenement", "La date de fin n'existe pas");
+        }
+        elseif ($date_auj > $date_from->format('Y-m-d'))
+        {
+            $verif->setErreur("dateEvenement", "L'événement doit être dans le futur");
+        }
+        elseif ($date_from > $date_to)
+        {
+            $verif->setErreur("dateEvenement", "La première date doit être avant la deuxième");
+        }
+        else
+        {
+            // jours calendaires : aucune arithmétique en secondes, donc rien à rattraper
+            // au changement d'heure
+            for ($day = $date_from; $day <= $date_to; $day = $day->modify('+1 day'))
+            {
+                $target_dates[] = $day->format('Y-m-d');
+            }
+        }
     }
 
-    //conversion des 2 dates en formats Unix et Y-m-d, -1 pour laisser php appliquer l'horaire d'hiver
-	$dateEUnix = mktime(0, 0, 0, $mois, $jour, $annee);
-	$dateEUnix2 = mktime(0, 0, 0, $mois2, $jour2, $annee2);
-	$dateEvenement = date('Y-m-d', $dateEUnix);
-	$dateEvenement2 = date('Y-m-d', $dateEUnix2);
-	$date_auj = date('Y-m-d');
-
-	//Vérifie que la date de début existe bien, qu'elle dans le futur et que la date de fin est après la date de début
-	if (!checkdate($mois, $jour, $annee))
-	{
-		$verif->setErreur("dateEvenement", "Cette date n'existe pas");
-	}
-	elseif ($date_auj > $dateEvenement)
-	{
-		$verif->setErreur("dateEvenement", "L'événement doit être dans le futur");
-	}
-	elseif ($dateEUnix > $dateEUnix2)
-	{
-		$verif->setErreur("dateEvenement", "La première date doit être avant la deuxième");
-	}
-
-	// vérifie que la date de fin existe bien et qu'elle dans le futur
-	if (!checkdate($mois2, $jour2, $annee2))
-	{
-		$verif->setErreur("dateEvenement", "La date de fin n'existe pas");
-	}
-	elseif ($date_auj  > $dateEvenement2)
-	{
-		$verif->setErreur("dateEvenement", "La date de fin doit être dans le futur");
-	}
+    if (count($target_dates) > $copy_max_dates)
+    {
+        $target_dates = array_slice($target_dates, 0, $copy_max_dates);
+        $is_truncated = true;
+    }
 
     if (!SecurityToken::check($_POST['token'] ?? '', $_SESSION['token'] ?? ''))
     {
@@ -161,36 +201,58 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 
 	if ($verif->nbErreurs() === 0)
 	{
-		$tab_event_copied = $connector->fetchAssoc(($connector->query("SELECT idLieu, idSalle, genre, flyer, dateEvenement, image, titre, nomLieu, adresse, quartier, localite_id, region, urlLieu, description, ref, prix, horaire_debut, horaire_fin, horaire_complement, prelocations FROM evenement WHERE idEvenement=".(int)$get['idE'])));
+		$tab_event_source = $connector->fetchAssoc(($connector->query("SELECT idLieu, idSalle, genre, flyer, dateEvenement, image, titre, nomLieu, adresse, quartier, localite_id, region, urlLieu, description, ref, prix, horaire_debut, horaire_fin, horaire_complement, prelocations FROM evenement WHERE idEvenement=".(int)$get['idE'])));
 
-		$tab_event_copied['idPersonne'] = $_SESSION['SidPersonne'];
-        $flyer = "";
+		$tab_event_source['idPersonne'] = $_SESSION['SidPersonne'];
 
-		/*
-		 * Les fichiers de l'événement d'origine, mémorisés hors de la boucle : celle-ci
-		 * réécrit $tab_event_copied à chaque date, si bien que la deuxième copie partait
-		 * du nom de la première, et ainsi de suite.
-		 */
-		$flyer_original = (string) ($tab_event_copied['flyer'] ?? '');
-		$image_originale = (string) ($tab_event_copied['image'] ?? '');
+		// Les fichiers de l'événement d'origine : chaque copie part d'eux, jamais d'une autre copie
+		$flyer_original = (string) ($tab_event_source['flyer'] ?? '');
+		$image_originale = (string) ($tab_event_source['image'] ?? '');
 		$extension_flyer = $flyer_original !== '' ? (string) mb_strrchr($flyer_original, '.') : '';
 		$extension_image = $image_originale !== '' ? (string) mb_strrchr($image_originale, '.') : '';
-		// Initialisation de la date à incrémenter avec la date de début
-		$dateIncrUnix = $dateEUnix;
-		$dateIncrUnixOld = $dateIncrUnix;
 
-		$_SESSION['copierEvenement_flash_msg']['msg'] = '<p style="margin:4px 0 10px 0; font-size: 1.1em">L\'événement <a href="/event/evenement.php?idE=' .(int)$get['idE'] . '"><strong>' . sanitizeForHtml($tab_event_copied['titre']) . '</strong> du ' . DateHelper::isoToFr($tab_even['e_dateEvenement']) . '</a> a été copié vers les dates suivantes :</p>';
-        $_SESSION['copierEvenement_flash_msg']['table'] = '';
-
-		// Collage de l'événement entre la date de début et la date de fin
-        $i = 0;
-		while ($dateIncrUnix <= $dateEUnix2)
-		{
-            if ($i > 100)
+        /*
+         * Horaire de l'événement d'origine transposé à la date de la copie : même heure,
+         * au lendemain si l'original débordait après minuit ; la sentinelle « sans horaire »
+         * suit la date.
+         */
+        $date_source = (string) $tab_event_source['dateEvenement'];
+        $shiftSchedule = static function (string $schedule, string $target_date) use ($date_source): string
+        {
+            $time = mb_substr($schedule, 11);
+            if ($time === "06:00:01" || $schedule === "0000-00-00 00:00:00")
             {
-                $_SESSION['copierEvenement_flash_msg']['msg'] .= "<p><strong>La copie a été stoppée à 100 dates (afin de ménager les ressources du système), veuillez répéter l'opération pour les dates suivantes</strong></p>";
-                break;
+                return Evenement::horaireAbsentDatetime($target_date);
             }
+            $day = mb_substr($schedule, 0, 10) > $date_source ? DateHelper::isoToNextDay($target_date) : $target_date;
+            return $day . " " . $time;
+        };
+
+        /*
+         * Date d'une ligne du tableau de résultat, en trois morceaux de largeur fixe (jour de la
+         * semaine, quantième, mois) pour que les dates se lisent en colonnes d'une ligne à
+         * l'autre. L'année n'est précisée que si elle n'est pas l'année en cours.
+         */
+        $copyResultDateHtml = static function (string $date): string
+        {
+            $dt = new DateTimeImmutable($date);
+            $day = (int) $dt->format('j');
+            $year = $dt->format('Y') !== date('Y') ? ' ' . $dt->format('Y') : '';
+
+            return '<span class="copy-result-date-weekday">' . DateHelper::isoToDayName($date) . '</span>'
+                . '<span class="copy-result-date-day">' . $day . ($day === 1 ? '<sup>er</sup>' : '') . '</span>'
+                . '<span class="copy-result-date-month">' . DateHelper::monthName((int) $dt->format('n')) . $year . '</span>';
+        };
+
+        $titre_html = sanitizeForHtml($tab_event_source['titre']);
+        $table_html = '';
+        $created_nb = 0;
+        $skipped_nb = 0;
+        // dates sautées que l'utilisateur peut demander d'ajouter quand même (autre heure)
+        $confirmable_dates = [];
+
+		foreach ($target_dates as $target_date)
+		{
 			/*
 			 * Le nom de la copie encode l'identifiant du nouvel événement, que seul
 			 * l'AUTO_INCREMENT attribue : les colonnes partent donc vides et sont
@@ -198,46 +260,75 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 			 * nom décalé dès qu'un événement avait été supprimé, l'AUTO_INCREMENT ne
 			 * redescendant jamais.
 			 */
+            $tab_event_copied = $tab_event_source;
 			$tab_event_copied['flyer'] = '';
 			$tab_event_copied['image'] = '';
-
-			$date_originale = $tab_event_copied['dateEvenement'];
-			$date_prec = date('Y-m-d', $dateIncrUnixOld);
-			$tab_event_copied['dateEvenement'] = date('Y-m-d', $dateIncrUnix);
+			$tab_event_copied['dateEvenement'] = $target_date;
 			$tab_event_copied['dateAjout'] = date("Y-m-d H:i:s");
 			$tab_event_copied['date_derniere_modif'] = date("Y-m-d H:i:s");
-            // dump($tab_champs);
-            if (mb_substr((string) $tab_event_copied['horaire_debut'], 11) != "06:00:01" && $tab_event_copied['horaire_debut'] != "0000-00-00 00:00:00")
+            $tab_event_copied['horaire_debut'] = $shiftSchedule((string) $tab_event_source['horaire_debut'], $target_date);
+            $tab_event_copied['horaire_fin'] = $shiftSchedule((string) $tab_event_source['horaire_fin'], $target_date);
+
+            $schedule_html = '<span class="copy-result-hours">' . EvenementRenderer::schedulesToHhMm($tab_event_copied['horaire_debut'], $tab_event_copied['horaire_fin'], $target_date) . '</span>';
+            if (!empty($tab_event_copied['horaire_complement']))
             {
-                if (mb_substr((string) $tab_event_copied['horaire_debut'], 0, 10) > $date_originale)
+                $schedule_html .= "<br>" . sanitizeForHtml($tab_event_copied['horaire_complement']);
+            }
+            // titre cliquable, dans un nouvel onglet : vers la copie créée, ou vers l'événement
+            // déjà présent à cette date quand elle est sautée
+            $titleCellHtml = static fn (int $eventId): string => '<td class="copy-result-title"><a href="/event/evenement.php?idE=' . $eventId . '" target="_blank" title="Voir l\'événement (nouvel onglet)">' . $titre_html . '</a></td>';
+            $row_rest_html = '<td class="copy-result-date">' . $copyResultDateHtml($target_date) . '</td>'
+                . '<td>' . $schedule_html . '</td>';
+
+            /*
+             * Le même événement (titre et lieu) est-il déjà à l'agenda ce jour-là ?
+             *  - l'événement d'origine lui-même, ou un autre à la même heure : doublon certain,
+             *    la date est sautée sans recours ;
+             *  - à une autre heure : sautée aussi, mais l'utilisateur peut confirmer (plusieurs
+             *    événements du même titre le même jour sont légitimes).
+             */
+            $similar_events = Evenement::findSimilarEvenements((string) $tab_event_source['titre'], (int) $tab_event_source['idLieu'], (string) $tab_event_source['nomLieu'], $target_date);
+            $similar_source = null;
+            $similar_same_time = null;
+            foreach ($similar_events as $similar_event)
+            {
+                if ((int) $similar_event['idEvenement'] === $get['idE'])
                 {
-                    $tab_event_copied['horaire_debut'] = DateHelper::isoToNextDay($tab_event_copied['dateEvenement']) . " " . mb_substr((string) $tab_event_copied['horaire_debut'], 11);
+                    $similar_source = $similar_event;
                 }
-                else
+                elseif ($similar_event['horaire_debut'] === $tab_event_copied['horaire_debut'])
                 {
-                    $tab_event_copied['horaire_debut'] = $tab_event_copied['dateEvenement'] . " " . mb_substr((string) $tab_event_copied['horaire_debut'], 11);
+                    $similar_same_time ??= $similar_event;
                 }
-			}
-			else
-			{
-				$tab_event_copied['horaire_debut'] = DateHelper::isoToNextDay($tab_event_copied['dateEvenement']) . " 06:00:01";
             }
 
-			//echo date_lendemain($tab_champs['dateEvenement'])." 06:00:01";
-			if (mb_substr((string) $tab_event_copied['horaire_fin'], 11) != "06:00:01" && $tab_event_copied['horaire_fin'] != "0000-00-00 00:00:00")
-            {   // echo $date_originale;
-                if (mb_substr((string) $tab_event_copied['horaire_fin'], 0, 10) > $date_originale)
-                {   // echo $tab_champs['horaire_fin'];
-                    $tab_event_copied['horaire_fin'] = DateHelper::isoToNextDay($tab_event_copied['dateEvenement']) . " " . mb_substr((string) $tab_event_copied['horaire_fin'], 11);
-                }
-                else
-                {
-                    $tab_event_copied['horaire_fin'] = $tab_event_copied['dateEvenement'] . " " . mb_substr((string) $tab_event_copied['horaire_fin'], 11);
-                }
-			}
-			else
-			{
-				$tab_event_copied['horaire_fin'] = DateHelper::isoToNextDay($tab_event_copied['dateEvenement']) . " 06:00:01";
+            $skip_reason_html = '';
+            // l'événement déjà présent à cette date, vers lequel pointe le titre de la ligne
+            $skip_event_id = 0;
+            if ($similar_source !== null)
+            {
+                $skip_reason_html = "c'est la date de l'événement d'origine";
+                $skip_event_id = (int) $similar_source['idEvenement'];
+            }
+            elseif ($similar_same_time !== null)
+            {
+                $skip_reason_html = 'déjà à l\'agenda à la même heure';
+                $skip_event_id = (int) $similar_same_time['idEvenement'];
+            }
+            elseif ($similar_events !== [] && !$is_confirming_similar)
+            {
+                $similar_event = $similar_events[0];
+                $similar_schedule_html = EvenementRenderer::schedulesToHhMm((string) $similar_event['horaire_debut'], (string) $similar_event['horaire_fin'], $target_date);
+                $skip_reason_html = 'déjà à l\'agenda' . ($similar_schedule_html !== '' ? ' (' . $similar_schedule_html . ')' : '');
+                $skip_event_id = (int) $similar_event['idEvenement'];
+                $confirmable_dates[] = $target_date;
+            }
+
+            if ($skip_reason_html !== '')
+            {
+                $skipped_nb++;
+                $table_html .= '<tr class="copy-result-skipped">' . $titleCellHtml($skip_event_id) . $row_rest_html . '<td><strong>Non copié</strong> : ' . $skip_reason_html . '</td></tr>';
+                continue;
             }
 
 			$sql_insert_attributs = "";
@@ -256,22 +347,21 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 
 			if ($connector->query($sql_insert))
 			{
-				// lien d'édition de l'événement juste copié pour l'auteur ou les membres
-				$edition = "";
 				$nouv_id = $connector->getInsertId();
+                $created_nb++;
 
 				// Nom des copies, maintenant que la base a attribué l'identifiant
 				$sql_fichiers = [];
 
 				if ($flyer_original !== '')
 				{
-					$tab_event_copied['flyer'] = $nouv_id . "_" . date('Y-m-d', $dateIncrUnix) . $extension_flyer;
+					$tab_event_copied['flyer'] = $nouv_id . "_" . $target_date . $extension_flyer;
 					$sql_fichiers[] = "flyer='" . $connector->sanitize($tab_event_copied['flyer']) . "'";
 				}
 
 				if ($image_originale !== '')
 				{
-					$tab_event_copied['image'] = $nouv_id . "_" . date('Y-m-d', $dateIncrUnix) . "_img" . $extension_image;
+					$tab_event_copied['image'] = $nouv_id . "_" . $target_date . "_img" . $extension_image;
 					$sql_fichiers[] = "image='" . $connector->sanitize($tab_event_copied['image']) . "'";
 				}
 
@@ -280,22 +370,17 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 					$connector->query("UPDATE evenement SET " . implode(', ', $sql_fichiers) . " WHERE idEvenement=" . (int) $nouv_id);
 				}
 
-				$edition = " <a href=\"/event/edit.php?action=editer&idE=".(int)$nouv_id."\" title=\"Éditer l'événement\">".$iconeEditer."Modifier</a>";
-
-                $hor_compl = '';
-                if (!empty($tab_event_copied['horaire_complement']))
-                    $hor_compl = "<br>" . sanitizeForHtml($tab_event_copied['horaire_complement']);
-
-                $_SESSION['copierEvenement_flash_msg']['table'] .= '<tr>'
-                    . '<td style="max-width:220px">' . sanitizeForHtml($tab_event_copied['titre']) . "</td>"
-                    . "<td><strong>" . DateHelper::isoToFr(date('Y-m-d', $dateIncrUnix)) . '</strong></td><td>' .  EvenementRenderer::schedulesToHhMm($tab_event_copied['horaire_debut'], $tab_event_copied['horaire_fin'], $tab_event_copied['dateEvenement']) . $hor_compl . '</td>'
-                    . '<td>' . $edition . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" title="Modifier cet événement" target="_blank">&nbsp;&nbsp;<i class="fa fa-external-link" aria-hidden="true"></i></a>&nbsp;&nbsp;&nbsp;<a href="#" id="btn_event_del_' . (int) $nouv_id . '" class="btn_event_del action_supprimer" data-id=' . (int) $nouv_id . ' data-token="' . SecurityToken::getToken() . '">Supprimer</a></td>'
+				// actions sur la copie, en icônes : modifier (nouvel onglet), supprimer
+                $table_html .= '<tr>' . $titleCellHtml((int) $nouv_id) . $row_rest_html
+                    . '<td class="copy-result-actions">'
+                    . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" target="_blank" title="Modifier l\'événement (nouvel onglet)" aria-label="Modifier l\'événement (nouvel onglet)">' . $iconeEditer . '</a>'
+                    . '<a href="#" id="btn_event_del_' . (int) $nouv_id . '" class="btn_event_del action_supprimer" data-id=' . (int) $nouv_id . ' data-token="' . SecurityToken::getToken() . '" title="Supprimer l\'événement" aria-label="Supprimer l\'événement"></a>'
+                    . '</td>'
                     . '</tr>';
 
                 if (!empty($tab_event_copied['flyer']))
 				{
                     Evenement::safeCopyWithMiniature($flyer_original, $tab_event_copied['flyer']);
-                    $flyer = '';
 		        }
 
 				if (!empty($tab_event_copied['image']))
@@ -310,20 +395,33 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 					$connector->query($sql);
 				}
 			}
+		} // foreach date
 
-            //copie de la date courante, passage au jour suivant, et saut d'une heure en cas de passage à l'heure d'hiver
-			$dateIncrUnixOld = $dateIncrUnix;
-			$dateIncrUnix += 86400;
+        $source_link_html = '<a href="/event/evenement.php?idE=' . (int) $get['idE'] . '"><strong>' . $titre_html . '</strong> du ' . DateHelper::isoToFr($tab_even['e_dateEvenement']) . '</a>';
 
-			if (date('Y-m-d', $dateIncrUnixOld) == date('Y-m-d', $dateIncrUnix))
-			{
-				$dateIncrUnix += 3600;
-			}
+        $msg_html = $created_nb > 0
+            ? '<p class="copy-result-lead">L\'événement ' . $source_link_html . ' a été copié vers ' . ($created_nb > 1 ? 'les ' . $created_nb . ' dates suivantes' : 'la date suivante') . ' :</p>'
+            : '<p class="copy-result-lead">Aucune copie créée : l\'événement ' . $source_link_html . ' se trouve déjà ' . (count($target_dates) > 1 ? 'aux dates demandées' : 'à la date demandée') . '.</p>';
 
-            $i++;
-		} //while date
+        if ($created_nb > 0 && $skipped_nb > 0)
+        {
+            $msg_html .= '<p>' . ($skipped_nb > 1 ? $skipped_nb . ' dates n\'ont pas été copiées' : '1 date n\'a pas été copiée') . ', car l\'événement s\'y trouve déjà.</p>';
+        }
 
-        $logger->info('[copierEvenement]', ['idE' => (int) $get['idE'], 'titre' => $tab_event_copied['titre'], 'from' => $tab_event_copied['dateEvenement'], 'to' => "$dateEvenement - $dateEvenement2", 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
+        if ($is_truncated)
+        {
+            $msg_html .= "<p><strong>La copie a été stoppée à " . (int) $copy_max_dates . " dates (afin de ménager les ressources du système), veuillez répéter l'opération pour les dates suivantes</strong></p>";
+        }
+
+        $_SESSION['copierEvenement_flash_msg'] = [
+            'msg' => $msg_html,
+            'table' => $table_html,
+            'created_nb' => $created_nb,
+            'skipped_nb' => $skipped_nb,
+            'confirmable_dates' => $confirmable_dates,
+        ];
+
+        $logger->info('[copierEvenement]', ['idE' => (int) $get['idE'], 'titre' => $tab_event_source['titre'], 'from' => $date_source, 'to' => $target_dates[0] . " - " . $target_dates[count($target_dates) - 1], 'created' => $created_nb, 'skipped' => $skipped_nb, 'confirm_similar' => (int) $is_confirming_similar, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
 
         header("Location: ?idE=".(int)$get['idE']); die();
 	} //if nberreur = 0
@@ -333,69 +431,104 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 $page_titre = "copier un événement vers d'autres dates";
 $extra_css = ["formulaires"];
 
+// résultat de la copie qui vient d'avoir lieu : affiché une fois, à la place du formulaire
+$copy_result = $_SESSION['copierEvenement_flash_msg'] ?? [];
+unset($_SESSION['copierEvenement_flash_msg']);
+
+// horaire de l'événement d'origine, rappelé dans le titre ; vide s'il n'en a pas
+$source_schedule_html = EvenementRenderer::schedulesToHhMm((string) $tab_even['e_horaire_debut'], (string) $tab_even['e_horaire_fin'], (string) $tab_even['e_dateEvenement']);
+
+$copy_form_action = basename(__FILE__) . "?action=coller&amp;idE=" . (int) $get['idE'];
+
 include("../_header.inc.php");
 ?>
 
 <main id="contenu" class="colonne">
 
     <header id="entete_contenu">
-        <h1 style="width:100%">Copier un événement vers d’autres dates</h1>
+        <h1 class="copy-title">Copier l’événement du <?= DateHelper::isoToFr((string) $tab_even['e_dateEvenement'], 'annee', showDayOfWeek: false) ?><?php if ($source_schedule_html !== '') : ?> (<?= $source_schedule_html ?>)<?php endif; ?> vers d’autres dates</h1>
         <div class="spacer"></div>
     </header>
 
-        <?php
-        if (!empty($_SESSION['copierEvenement_flash_msg'])) : ?>
-            <div class="msg_ok_copy">
-                <?= $_SESSION['copierEvenement_flash_msg']['msg']; ?>
-                <table class="table" style="width:100%">
-                    <thead><tr><th>Événement</th><th>Date</th><th>Horaire</th><th></th></tr></thead>
-                    <tbody><?= $_SESSION['copierEvenement_flash_msg']['table'] ?></tbody>
-                </table>
-            </div>
-            <?php
-            unset($_SESSION['copierEvenement_flash_msg']);
-        endif;
+    <?php if (!empty($copy_result)) :
+        $confirmable_dates = $copy_result['confirmable_dates'] ?? [];
+        $confirmable_nb = count($confirmable_dates);
         ?>
 
+        <div class="msg_ok_copy<?php if (empty($copy_result['created_nb'])) : ?> msg_ok_copy--nothing<?php endif; ?>">
+            <?= $copy_result['msg']; ?>
+            <table class="table" style="width:100%">
+                <thead><tr><th>Événement</th><th>Date</th><th>Horaire</th><th></th></tr></thead>
+                <tbody><?= $copy_result['table'] ?></tbody>
+            </table>
+
+            <?php if (!empty($copy_result['skipped_nb'])) : ?>
+                <p class="copy-result-note">Chaque copie est un événement indépendant : une nouvelle copie ne remplace pas et ne met pas à jour les précédentes. Pour changer un horaire ou un texte, modifiez l’événement concerné.</p>
+            <?php endif; ?>
+
+            <?php if ($confirmable_nb > 0) : ?>
+                <?php /* Témoin `formulaire` et non nom du bouton : js-submit-freeze-wait désactive
+                         le bouton, son nom ne part pas */ ?>
+                <form method="post" class="js-submit-freeze-wait copy-confirm-form" action="<?= $copy_form_action ?>">
+                    <?php foreach ($confirmable_dates as $confirmable_date) : ?>
+                        <input type="hidden" name="dates[]" value="<?= sanitizeForHtml($confirmable_date) ?>">
+                    <?php endforeach; ?>
+                    <input type="hidden" name="confirm_similar" value="1">
+                    <input type="hidden" name="formulaire" value="ok">
+                    <input type="hidden" name="token" value="<?= SecurityToken::getToken(); ?>">
+                    <input type="submit" class="submit" value="<?= $confirmable_nb > 1 ? "Ajouter quand même ces " . (int) $confirmable_nb . " dates (autres événements le même jour)" : "Ajouter quand même cette date (autre événement le même jour)" ?>">
+                </form>
+            <?php endif; ?>
+
+            <p class="copy-result-links">
+                <a href="/event/copy.php?idE=<?= (int) $get['idE'] ?>">Copier vers d’autres dates</a>
+                &nbsp;|&nbsp;
+                <a href="/event/evenement.php?idE=<?= (int) $get['idE'] ?>">Retour à l’événement d’origine</a>
+            </p>
+        </div>
+
+    <?php else : ?>
 
     <div style="width:94%;margin:0 auto">
         <?php
-    //    if (empty($_POST['jour2'])) {
-    //        $jour2 = $mois2 = $annee2 = '';
-    //    }
-
-        $date_du = '';
-        if ($get['action'] !== 'coller')
-        {
-            $tab = explode("-", (string) $tab_even['e_dateEvenement']);
-            $date_du = date('d.m.Y', mktime(0, 0, 0, $tab[1], $tab[2], $tab[0]) + 86400);
-            ?>
-            <?= Ladecadanse\EvenementRenderer::eventShortArticleHtml($tab_even); ?>
-            </article>
-        <?php
-        }
+        // 1er affichage : lendemain de l'événement d'origine ; après une erreur : la saisie
+        $date_du = isset($_POST['formulaire']) ? $form_from : (new DateTimeImmutable((string) $tab_even['e_dateEvenement']))->modify('+1 day')->format('d.m.Y');
         ?>
+        <?= Ladecadanse\EvenementRenderer::eventShortArticleHtml($tab_even); ?>
+        </article>
 
-        <form method="post" id="ajouter_editer" class="js-submit-freeze-wait" style="margin:0;background:#efefef;border-radius: 4px;" enctype="multipart/form-data" action="<?=  basename(__FILE__) . "?action=coller&amp;idE=" . (int) $get['idE']; ?>">
+        <form method="post" id="ajouter_editer" class="js-submit-freeze-wait" style="margin:0;background:#efefef;border-radius: 4px;" enctype="multipart/form-data" action="<?= $copy_form_action ?>">
 
             <fieldset>
-                <legend style="font-size:1em;margin-left:-1em">Copier l’événement ci-dessus vers les dates suivantes (1 par jour)</legend>
+                <ul class="copy-form-help">
+                    <li>l’événement ci-dessus reste à sa date : indiquez uniquement les <strong>nouvelles</strong> dates</li>
+                    <li>chaque copie est un événement <strong>indépendant</strong> : une modification faite plus tard ne se répercute pas sur les autres, et une nouvelle copie ne remplace pas une précédente</li>
+                    <li>dans la page suivante vous pourrez si besoin modifier ou supprimer chaque copie une par une</li>
+                </ul>
 
-                <p style="margin-left:.3em">Dans la page suivante vous pourrez si besoin modifier ou supprimer chaque événement un par un</p>
-
-                <label for="from" style="float:none">du </label><input type="text" name="from" size="9" id="date-from" class="datepicker_from" placeholder="jj.mm.aaaa" required value="<?= $date_du; ?>">
-
-                <span style="position:relative">
-                    <label for="date-to" style="float:none">au </label><input type="text" name="to" size="9" id="date-to" class="datepicker_to" placeholder="jj.mm.aaaa">
-                </span>&nbsp;<input id="coller" name="submit" type="submit" class="submit" value="Coller" style="width: 80px;margin-left: 0.6em;">
+                <?php /* grille : les deux champs et le bouton sur une ligne, l'aide du 2e champ sous
+                         celui-ci, l'annonce (remplie par web/js/forms.js) alignée sur « du » */ ?>
+                <div class="copy-dates">
+                    <span class="copy-dates-field">
+                        <label for="date-from" style="float:none">du </label><input type="text" name="from" size="9" id="date-from" class="datepicker_from" placeholder="jj.mm.aaaa" required value="<?= sanitizeForHtml($date_du); ?>">
+                    </span>
+                    <span class="copy-dates-field" style="position:relative">
+                        <label for="date-to" style="float:none">au </label><input type="text" name="to" size="9" id="date-to" class="datepicker_to" placeholder="jj.mm.aaaa" aria-describedby="copy-to-hint" value="<?= sanitizeForHtml($form_to); ?>">
+                    </span>
+                    <input id="coller" name="submit" type="submit" class="submit" value="Coller">
+                    <?php /* le jour est écrit par forms.js d'après le 1er champ */ ?>
+                    <div id="copy-to-hint" class="copy-to-hint">Laisser vide si vous ne collez l’événement que vers <span id="copy-to-hint-date">un seul jour</span></div>
+                    <p id="copy-range-preview" class="copy-range-preview" aria-live="polite" data-source-date="<?= sanitizeForHtml((string) $tab_even['e_dateEvenement']) ?>" data-max-dates="<?= (int) $copy_max_dates ?>"></p>
+                </div>
             </fieldset>
 
-            <div style="margin: 0px 0 10px 30px;font-style: italic;color: #777;">Laissez la 2<sup>e</sup> date vide si vous ne collez l'événement que vers un seul jour.</div>
             <?= $verif->getHtmlErreur('dateEvenement') ?>
             <input type="hidden" name="formulaire" value="ok" />
             <input type="hidden" name="token" value="<?=  SecurityToken::getToken(); ?>" />
         </form>
     </div>
+
+    <?php endif; ?>
 </main> <!-- fin contenu -->
 
 <div id="colonne_gauche" class="colonne">
