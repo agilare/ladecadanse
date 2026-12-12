@@ -225,6 +225,18 @@ ul.entete_contenu_navigation li:nth-child(2) a:hover
         background:#d4d4d4;
     }
 
+#past_events_filter
+{
+    display:inline-block;
+    margin:0.2em 0 0.2em 1em;
+}
+
+    #past_events_filter input
+    {
+        margin:0;
+        vertical-align:middle;
+    }
+
 /*
  * Le filtre des favoris est un menu à part, qui tombe sous celui des genres : sa ligne se
  * décale de l'entonnoir et de l'écart qui le suit, pour que « Favoris » commence à la

@@ -11,6 +11,7 @@ require_once("../app/bootstrap.php");
 
 use Ladecadanse\Evenement;
 use Ladecadanse\EvenementRenderer;
+use Ladecadanse\EvenementTimeStatus;
 use Ladecadanse\EventCategory;
 use Ladecadanse\FeatureFlag;
 use Ladecadanse\HtmlShrink;
@@ -118,6 +119,42 @@ $is_chronological_order = ($_SESSION['user_prefs_agenda_order'] == "horaire_debu
 $sql_user_prefs_agenda_order = $is_chronological_order ? "e.horaire_debut ASC" : "e.dateAjout DESC";
 
 /*
+ * POC, administrateurs seulement : masquer les événements terminés de la journée en cours.
+ * « Terminé » se décide par EvenementTimeStatus, comme le repère des cartes, parce que la fin
+ * est souvent estimée d'après le genre (#65) : la recalculer en SQL ferait deux règles. D'où
+ * une première lecture des seuls horaires, dont les événements terminés sont ensuite exclus.
+ * Un événement sans horaire exploitable n'est jamais dit terminé, il reste affiché.
+ */
+$can_filter_past_events = $is_courant_today && $authorization->isPersonneAdmin($_SESSION);
+if ($can_filter_past_events && in_array($_GET['show_past'] ?? null, ['0', '1'], true))
+{
+    $_SESSION['user_prefs_agenda_show_past'] = $_GET['show_past'] === '1';
+}
+$hide_past_events = $can_filter_past_events && !($_SESSION['user_prefs_agenda_show_past'] ?? true);
+
+$sql_exclude_past_events = '';
+$past_events_ids = [];
+if ($hide_past_events)
+{
+    $stmt = $connectorPdo->prepare("SELECT e.idEvenement, e.dateEvenement, e.horaire_debut, e.horaire_fin, e.genre
+        FROM evenement e WHERE e.dateEvenement = :date AND $sql_even_in_status_and_region_clause");
+    $stmt->execute([':date' => $get['courant']]);
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row)
+    {
+        $time_status = EvenementTimeStatus::fromHoraires($row['dateEvenement'], $row['horaire_debut'], $row['horaire_fin'], genre: $row['genre']);
+        if ($time_status?->state === EvenementTimeStatus::PAST)
+        {
+            $past_events_ids[] = (int) $row['idEvenement'];
+        }
+    }
+
+    if ($past_events_ids !== [])
+    {
+        $sql_exclude_past_events = ' AND e.idEvenement NOT IN (' . implode(',', $past_events_ids) . ')';
+    }
+}
+
+/*
  * Le repli des catégories en préversion se joue ici, en deux endroits solidaires.
  *
  * La première colonne d'abord : PDO::FETCH_GROUP groupe dessus, si bien que les cours
@@ -176,7 +213,7 @@ LEFT JOIN lieu l ON e.idLieu = l.idLieu
 LEFT JOIN localite lloc ON l.localite_id = lloc.id
 LEFT JOIN salle s ON e.idSalle = s.idSalle
 WHERE
-  e.dateEvenement = :date AND $sql_even_in_status_and_region_clause
+  e.dateEvenement = :date AND $sql_even_in_status_and_region_clause $sql_exclude_past_events
 ORDER BY
   $sql_category_order,
   $sql_user_prefs_agenda_order  LIMIT 300";
@@ -336,17 +373,24 @@ include("_header.inc.php");
             <ul>
                 <li style="margin-right:5px"><i class="fa fa-sort-amount-asc" aria-hidden="true"></i></li><li style="margin-right:2px"><a href="index.php?tri_agenda=dateAjout<?= $url_courant_param ?>" class="<?php if ($_SESSION['user_prefs_agenda_order'] == 'dateAjout') : ?>selected<?php endif; ?>" rel="nofollow">Dernier ajouté</a></li><li><a href="index.php?tri_agenda=horaire_debut<?= $url_courant_param ?>" class="<?php if ($_SESSION['user_prefs_agenda_order'] == 'horaire_debut') : ?>selected<?php endif; ?>" rel="nofollow">Heure de début</a></li>
             </ul>
+            <?php if ($can_filter_past_events) : ?>
+            <form action="index.php" method="get" id="past_events_filter">
+                <?php /* décochée, une case n'est pas transmise : le champ caché envoie alors 0 */ ?>
+                <input type="hidden" name="show_past" value="0">
+                <label title="Afficher les événements terminés (administrateurs)"><input type="checkbox" name="show_past" value="1" class="js-auto-submiter" autocomplete="off"<?php if (!$hide_past_events) : ?> checked<?php endif; ?>> Terminés</label>
+            </form>
+            <?php endif; ?>
             <div class="spacer"></div>
         </div>
 
         <?php
         if ($count_events_today_in_region == 0)
         {
-            HtmlShrink::msgInfo("Pas d’événement prévu ce jour");
+            HtmlShrink::msgInfo($past_events_ids !== [] ? "Tous les événements du jour sont terminés" : "Pas d’événement prévu ce jour");
         }
         elseif ($current_genre_tab !== 'tous' && !array_key_exists($current_genre_tab, $tab_events_today_in_region_by_category))
         {
-            HtmlShrink::msgInfo("Pas d’événement « " . ucfirst(Evenement::categoryLabel($current_genre_tab)) . " » prévu ce jour");
+            HtmlShrink::msgInfo("Pas d’événement « " . ucfirst(Evenement::categoryLabel($current_genre_tab)) . " » " . ($hide_past_events ? "en cours ou à venir" : "prévu") . " ce jour");
         }
 
         $genres_today = array_keys($tab_events_today_in_region_by_category);
