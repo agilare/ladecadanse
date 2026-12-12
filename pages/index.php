@@ -134,8 +134,9 @@ $hide_past_events = $can_filter_past_events && !($_SESSION['user_prefs_agenda_sh
 
 $sql_exclude_past_events = '';
 $past_events_ids = [];
-if ($hide_past_events)
+if ($can_filter_past_events)
 {
+    // lu même quand rien n'est masqué : le filtre affiche le nombre d'événements terminés
     $stmt = $connectorPdo->prepare("SELECT e.idEvenement, e.dateEvenement, e.horaire_debut, e.horaire_fin, e.genre
         FROM evenement e WHERE e.dateEvenement = :date AND $sql_even_in_status_and_region_clause");
     $stmt->execute([':date' => $get['courant']]);
@@ -148,7 +149,7 @@ if ($hide_past_events)
         }
     }
 
-    if ($past_events_ids !== [])
+    if ($hide_past_events && $past_events_ids !== [])
     {
         $sql_exclude_past_events = ' AND e.idEvenement NOT IN (' . implode(',', $past_events_ids) . ')';
     }
@@ -377,7 +378,7 @@ include("_header.inc.php");
             <form action="index.php" method="get" id="past_events_filter">
                 <?php /* décochée, une case n'est pas transmise : le champ caché envoie alors 0 */ ?>
                 <input type="hidden" name="show_past" value="0">
-                <label title="Afficher les événements terminés (administrateurs)"><input type="checkbox" name="show_past" value="1" class="js-auto-submiter" autocomplete="off"<?php if (!$hide_past_events) : ?> checked<?php endif; ?>> Terminés</label>
+                <label title="Afficher les événements terminés (administrateurs)"><input type="checkbox" name="show_past" value="1" class="js-auto-submiter" autocomplete="off"<?php if (!$hide_past_events) : ?> checked<?php endif; ?>> Terminés<?php if ($past_events_ids !== []) : ?> (<?= count($past_events_ids) ?>)<?php endif; ?></label>
             </form>
             <?php endif; ?>
             <div class="spacer"></div>
