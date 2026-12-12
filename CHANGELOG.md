@@ -43,8 +43,8 @@ Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 - server config : `vendor/` is denied over HTTP — its scripts ran on request, and `composer/installed.json` gave the exact version of every library
 - sql : the `ORDER BY` of the home, the lieux and the users listing only takes listed values, and the flyer and image file names are escaped in `event/edit.php`
 - sessions : strict mode is on, so an unknown session id is refused and replaced, which closes session fixation #291
-- deps : bump symfony/yaml and symfony/filesystem to 8.1.11 and symfony/html-sanitizer to 8.2.0 to fix 6 known security advisories (sanitizer bypasses, YAML parse-time DoS, path escape) ; phpmailer, monolog, phpdotenv, pdfjs-dist and zebra_datepicker follow
-- deps-dev : bump the analysis and test tools within their current major ; cross-spawn and ajv fix 2 advisories, reachable only through the dev tree
+- deps : bump symfony/yaml and symfony/filesystem to 8.1.11 and symfony/html-sanitizer to 8.2.0 to fix 6 known security advisories (sanitizer bypasses, YAML parse-time DoS, path escape), and phpmailer to 7.5.0 to fix 8 more (header and address injection, STARTTLS, ReDoS) ; monolog, phpdotenv, pdfjs-dist and zebra_datepicker follow
+- deps-dev : bump the analysis and test tools within their current major ; cross-spawn, ajv and guzzlehttp/guzzle 8.7.0 fix 7 advisories, reachable only through the dev tree
 
 ## [3.13.0] - 2026-10-15
 
