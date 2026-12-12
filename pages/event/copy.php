@@ -370,10 +370,10 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 					$connector->query("UPDATE evenement SET " . implode(', ', $sql_fichiers) . " WHERE idEvenement=" . (int) $nouv_id);
 				}
 
-				// actions sur la copie, en icônes : modifier (nouvel onglet), supprimer
+				// actions sur la copie, en icônes : modifier, supprimer
                 $table_html .= '<tr>' . $titleCellHtml((int) $nouv_id) . $row_rest_html
                     . '<td class="copy-result-actions">'
-                    . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" target="_blank" title="Modifier l\'événement (nouvel onglet)" aria-label="Modifier l\'événement (nouvel onglet)">' . $iconeEditer . '</a>'
+                    . '<a href="/event/edit.php?action=editer&idE=' . (int) $nouv_id . '" title="Modifier l\'événement" aria-label="Modifier l\'événement">' . $iconeEditer . '</a>'
                     . '<a href="#" id="btn_event_del_' . (int) $nouv_id . '" class="btn_event_del action_supprimer" data-id=' . (int) $nouv_id . ' data-token="' . SecurityToken::getToken() . '" title="Supprimer l\'événement" aria-label="Supprimer l\'événement"></a>'
                     . '</td>'
                     . '</tr>';
@@ -419,6 +419,8 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
             'created_nb' => $created_nb,
             'skipped_nb' => $skipped_nb,
             'confirmable_dates' => $confirmable_dates,
+            // le formulaire réaffiché sous le résultat reprend là où la saisie s'est arrêtée
+            'next_date' => (new DateTimeImmutable($target_dates[count($target_dates) - 1]))->modify('+1 day')->format('d.m.Y'),
         ];
 
         $logger->info('[copierEvenement]', ['idE' => (int) $get['idE'], 'titre' => $tab_event_source['titre'], 'from' => $date_source, 'to' => $target_dates[0] . " - " . $target_dates[count($target_dates) - 1], 'created' => $created_nb, 'skipped' => $skipped_nb, 'confirm_similar' => (int) $is_confirming_similar, 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
@@ -431,7 +433,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
 $page_titre = "copier un événement vers d'autres dates";
 $extra_css = ["formulaires"];
 
-// résultat de la copie qui vient d'avoir lieu : affiché une fois, à la place du formulaire
+// résultat de la copie qui vient d'avoir lieu : affiché une fois, au-dessus du formulaire
 $copy_result = $_SESSION['copierEvenement_flash_msg'] ?? [];
 unset($_SESSION['copierEvenement_flash_msg']);
 
@@ -481,27 +483,33 @@ include("../_header.inc.php");
             <?php endif; ?>
 
             <p class="copy-result-links">
-                <a href="/event/copy.php?idE=<?= (int) $get['idE'] ?>">Copier vers d’autres dates</a>
-                &nbsp;|&nbsp;
                 <a href="/event/evenement.php?idE=<?= (int) $get['idE'] ?>">Retour à l’événement d’origine</a>
             </p>
         </div>
 
-    <?php else : ?>
+    <?php endif; ?>
 
     <div style="width:94%;margin:0 auto">
         <?php
-        // 1er affichage : lendemain de l'événement d'origine ; après une erreur : la saisie
-        $date_du = isset($_POST['formulaire']) ? $form_from : (new DateTimeImmutable((string) $tab_even['e_dateEvenement']))->modify('+1 day')->format('d.m.Y');
+        // après une erreur : la saisie ; après une copie : lendemain de la dernière date
+        // traitée ; 1er affichage : lendemain de l'événement d'origine
+        $date_du = match (true) {
+            isset($_POST['formulaire']) => $form_from,
+            !empty($copy_result['next_date']) => (string) $copy_result['next_date'],
+            default => (new DateTimeImmutable((string) $tab_even['e_dateEvenement']))->modify('+1 day')->format('d.m.Y'),
+        };
         ?>
+        <?php /* après une copie, le bandeau de résultat nomme déjà l'événement */ ?>
+        <?php if (empty($copy_result)) : ?>
         <?= Ladecadanse\EvenementRenderer::eventShortArticleHtml($tab_even); ?>
         </article>
+        <?php endif; ?>
 
         <form method="post" id="ajouter_editer" class="js-submit-freeze-wait" style="margin:0;background:#efefef;border-radius: 4px;" enctype="multipart/form-data" action="<?= $copy_form_action ?>">
 
             <fieldset>
                 <ul class="copy-form-help">
-                    <li>l’événement ci-dessus reste à sa date : indiquez uniquement les <strong>nouvelles</strong> dates</li>
+                    <li>l’événement <?= empty($copy_result) ? 'ci-dessus' : 'd’origine' ?> reste à sa date : indiquez uniquement les <strong>nouvelles</strong> dates</li>
                     <li>chaque copie est un événement <strong>indépendant</strong> : une modification faite plus tard ne se répercute pas sur les autres, et une nouvelle copie ne remplace pas une précédente</li>
                     <li>dans la page suivante vous pourrez si besoin modifier ou supprimer chaque copie une par une</li>
                 </ul>
@@ -527,8 +535,6 @@ include("../_header.inc.php");
             <input type="hidden" name="token" value="<?=  SecurityToken::getToken(); ?>" />
         </form>
     </div>
-
-    <?php endif; ?>
 </main> <!-- fin contenu -->
 
 <div id="colonne_gauche" class="colonne">
