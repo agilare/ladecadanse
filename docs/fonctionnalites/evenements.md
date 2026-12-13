@@ -111,9 +111,9 @@ Le rang de tri est celui de la catégorie **visible** : hors préversion, `cours
 
 Trois méthodes, et le choix n'est pas indifférent :
 
-- `isEnabled()` — la question courante : ouvert à tous, ou administrateur en préversion ;
+- `isEnabled()` — la question courante : ouvert à tous, ou administrateur ou éditeur en préversion ;
 - `isInPreview()` — pour la mention qui signale la préversion, au-dessus de l'agenda et sous le champ Catégorie ;
-- `isOpenToAll()` — **les surfaces sans utilisateur courant** : le flux RSS, mis en cache dans un fichier servi à tout le monde, si bien qu'une sortie dépendant de la session de l'administrateur qui l'a régénéré serait ensuite servie au public ; l'API, sans session ; le script `bin/user-settings-defaults.php`.
+- `isOpenToAll()` — **les surfaces sans utilisateur courant** : le flux RSS, mis en cache dans un fichier servi à tout le monde, si bien qu'une sortie dépendant de la session du compte qui l'a régénéré serait ensuite servie au public ; l'API, sans session ; le script `bin/user-settings-defaults.php`.
 
 Les méthodes de règle (`selectable()`, `visible()`, les deux fragments SQL) prennent l'audience en paramètre, sans valeur par défaut : l'oubli ne compile pas.
 
@@ -125,7 +125,7 @@ La valeur de référence vient de la base — la colonne `genre` lue par la requ
 
 ### Activation
 
-Le drapeau `EVENT_NEW_CATEGORIES_ENABLED` d'`app/env.php` commande les catégories de `PREVIEW_FALLBACKS` — aujourd'hui `cours` seule. Il est à `false` par défaut et prend les trois états de [`Ladecadanse\FeatureFlag`](../../librairies/FeatureFlag.php) — `false`, `'preview'` (administrateurs seulement), `true`. Son nom est resté celui de la préversion à deux catégories : le renommer aurait éteint `cours` pour les administrateurs de tout site dont l'`app/env.php` porte déjà la constante.
+Le drapeau `EVENT_NEW_CATEGORIES_ENABLED` d'`app/env.php` commande les catégories de `PREVIEW_FALLBACKS` — aujourd'hui `cours` seule. Il est à `false` par défaut et prend les trois états de [`Ladecadanse\FeatureFlag`](../../librairies/FeatureFlag.php) — `false`, `'preview'` (administrateurs et éditeurs seulement), `true`. Son nom est resté celui de la préversion à deux catégories : le renommer aurait éteint `cours` pour l'équipe de tout site dont l'`app/env.php` porte déjà la constante.
 
 Ouvrir une catégorie à tous ne passe pas par le drapeau, qui les ouvrirait toutes : on retire son entrée de `PREVIEW_FALLBACKS`. Deux choses sont alors à revoir hors du code : la [charte éditoriale](../../pages/articles/charte-editoriale.php), qui annonce le nombre de catégories et en décrit certaines ; les scénarios Selenium de `tests/ladecadanse.side`, dont les sélecteurs positionnels (`.genre:nth-child(N)`) désignent une section par son rang et changent de cible dès qu'une section s'insère.
 

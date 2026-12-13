@@ -4,7 +4,7 @@
 
 Au-dessus de la liste du jour, un menu collant (`#genre_tab_navigation`) filtre les événements par catégorie (#107, PR #144). Il n'offre que les catégories qui ont des événements ce jour-là dans la région, et n'apparaît pas quand la journée est vide. Le choix passe dans l'url (`?genre_tab=`) et se retient en session (`user_prefs_agenda_genre`) : revenir d'une fiche d'événement retrouve la catégorie choisie. L'onglet actif sert à retirer le filtre.
 
-Un filtre retenu que la liste ne propose plus — drapeau de préversion rétrogradé, session d'administrateur survivant à sa déconnexion — retombe sur « tous » : son onglet n'étant plus rendu, rien ne permettrait de le retirer.
+Un filtre retenu que la liste ne propose plus — drapeau de préversion rétrogradé, session d'éditeur survivant à sa déconnexion — retombe sur « tous » : son onglet n'étant plus rendu, rien ne permettrait de le retirer.
 
 Réservé aux administrateurs en 3.12.0, le filtre est servi à tous depuis la 3.13.0.
 
@@ -116,7 +116,7 @@ Trois icônes, que rien d'autre n'utilise à côté d'un horaire : `fa-hourglass
 
 ### Activation
 
-Le drapeau `EVENT_TIME_STATUS_ENABLED` d'`app/env.php` est à `true` : les repères sont **publics** depuis la 3.14.0, après deux versions de préversion. Il prend les trois états de [`Ladecadanse\FeatureFlag`](../../librairies/FeatureFlag.php) — `false`, `'preview'` (administrateurs seulement), `true` —, et reste en place pour pouvoir rétrograder sans déployer. En préversion, une ligne au-dessus de la liste le signale et rappelle l'heure à laquelle tout est mesuré.
+Le drapeau `EVENT_TIME_STATUS_ENABLED` d'`app/env.php` est à `true` : les repères sont **publics** depuis la 3.14.0, après deux versions de préversion. Il prend les trois états de [`Ladecadanse\FeatureFlag`](../../librairies/FeatureFlag.php) — `false`, `'preview'` (administrateurs et éditeurs seulement), `true` —, et reste en place pour pouvoir rétrograder sans déployer. En préversion, une ligne au-dessus de la liste le signale et rappelle l'heure à laquelle tout est mesuré.
 
 Le drapeau `EVENT_TIME_REMAINING_ENABLED`, en `'preview'`, remplace dans la barre d'un événement en cours la part écoulée (`30 %`) par le temps restant (`−1h30`), arrondi aux pas du compte à rebours (`EvenementTimeStatus::$remainingLabel`). La barre prend alors un plancher plus large (`.even-time-bar-remaining`), sans quoi `−40min` serait rogné sur un événement d'une heure.
 

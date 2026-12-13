@@ -12,8 +12,9 @@ namespace Ladecadanse;
  *
  *   false       la fonctionnalité n'existe pas — rien ne s'affiche, rien ne
  *               s'accepte, et le code qui la sert n'est pas atteint
- *   'preview'   réservée aux administrateurs : on l'éprouve en conditions
- *               réelles, sur le site en ligne, sans l'exposer au public
+ *   'preview'   réservée aux administrateurs et éditeurs (niveau AUTHOR et
+ *               au-dessus) : on l'éprouve en conditions réelles, sur le site
+ *               en ligne, sans l'exposer au public
  *   true        ouverte à tout le monde
  *
  * L'étape 'preview' est celle que l'on répète à chaque fonctionnalité
@@ -30,14 +31,14 @@ namespace Ladecadanse;
  */
 final class FeatureFlag
 {
-    /** Valeur qui réserve une fonctionnalité aux administrateurs. */
+    /** Valeur qui réserve une fonctionnalité aux administrateurs et éditeurs. */
     public const PREVIEW = 'preview';
 
     /**
      * La fonctionnalité est-elle accessible à l'utilisateur courant ?
      *
      * C'est la question que pose le code qui l'implémente. En préversion, elle
-     * répond vrai pour un administrateur et faux pour tous les autres, si bien
+     * répond vrai pour un administrateur ou un éditeur et faux pour tous les autres, si bien
      * qu'un même appel suffit à couvrir les trois états.
      */
     public static function estActive(string $constante): bool
@@ -46,7 +47,7 @@ final class FeatureFlag
 
         if ($valeur === self::PREVIEW)
         {
-            return self::estAdministrateur();
+            return self::canSeePreview();
         }
 
         return $valeur === true;
@@ -61,7 +62,7 @@ final class FeatureFlag
      */
     public static function estEnPreview(string $constante): bool
     {
-        return self::valeur($constante) === self::PREVIEW && self::estAdministrateur();
+        return self::valeur($constante) === self::PREVIEW && self::canSeePreview();
     }
 
     /**
@@ -85,8 +86,8 @@ final class FeatureFlag
      * interroge la base à chaque appel, ce qu'un drapeau consulté à chaque
      * affichage de formulaire ne peut pas se permettre.
      */
-    private static function estAdministrateur(): bool
+    private static function canSeePreview(): bool
     {
-        return isset($_SESSION['Sgroupe']) && (int) $_SESSION['Sgroupe'] <= UserLevel::ADMIN;
+        return isset($_SESSION['Sgroupe']) && (int) $_SESSION['Sgroupe'] <= UserLevel::AUTHOR;
     }
 }

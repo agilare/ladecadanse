@@ -146,7 +146,7 @@ define("ACCOUNT_RETENTION_ENABLED", false);
 // Trois états, comme tout drapeau passant par Ladecadanse\FeatureFlag :
 //   false       les champs n'annoncent pas le PDF, ne l'acceptent pas, et
 //               pdf.js n'est jamais chargé
-//   'preview'   réservé aux administrateurs, pour éprouver la fonctionnalité en
+//   'preview'   réservé aux administrateurs et éditeurs, pour éprouver la fonctionnalité en
 //               ligne sans l'ouvrir au public ; le texte d'aide le signale, une
 //               préversion qui ne se voit pas se croit livrée
 //   true        ouvert à tous
@@ -162,7 +162,7 @@ define("PDF_CONVERSION_ENABLED", false);
 // Trois états, comme tout drapeau passant par Ladecadanse\FeatureFlag :
 //   false       le champ date se comporte comme partout ailleurs sur le site :
 //               le calendrier ne s'ouvre qu'au clic
-//   'preview'   réservé aux administrateurs, le temps d'éprouver la mise en page
+//   'preview'   réservé aux administrateurs et éditeurs, le temps d'éprouver la mise en page
 //               que le calendrier impose au reste du formulaire ; une mention
 //               sous le calendrier rappelle qu'il n'est pas public
 //   true        ouvert à tous
@@ -176,7 +176,7 @@ define("DATEPICKER_ALWAYS_VISIBLE_ENABLED", false);
 //
 // Trois états, comme tout drapeau passant par Ladecadanse\FeatureFlag :
 //   false       le bloc reste déplié en permanence, comme avant
-//   'preview'   réservé aux administrateurs, le temps d'éprouver le repli ; une mention
+//   'preview'   réservé aux administrateurs et éditeurs, le temps d'éprouver le repli ; une mention
 //               sous le résumé rappelle qu'il n'est pas public
 //   true        ouvert à tous
 define("LIEU_MANUAL_COLLAPSIBLE_ENABLED", false);
@@ -187,7 +187,7 @@ define("LIEU_MANUAL_COLLAPSIBLE_ENABLED", false);
 //
 // Trois états, comme tout drapeau passant par Ladecadanse\FeatureFlag :
 //   false       l'agenda est celui d'avant : aucun repère de temporalité
-//   'preview'   réservé aux administrateurs, le temps d'éprouver ce que ces repères
+//   'preview'   réservé aux administrateurs et éditeurs, le temps d'éprouver ce que ces repères
 //               apportent une fois posés sur de vrais horaires ; une mention en tête
 //               de liste rappelle qu'ils ne sont pas publics
 //   true        ouvert à tous
@@ -204,7 +204,7 @@ define("EVENT_TIME_REMAINING_ENABLED", 'preview');
 //
 // Trois états, comme tout drapeau passant par Ladecadanse\FeatureFlag :
 //   false       un événement déjà classé en « cours » s'affiche et se range en « divers »
-//   'preview'   réservé aux administrateurs, le temps d'éprouver le classement sur de
+//   'preview'   réservé aux administrateurs et éditeurs, le temps d'éprouver le classement sur de
 //               vrais événements ; pour tous les autres le repli s'applique, et une
 //               mention au-dessus de l'agenda comme sous le champ Catégorie le rappelle
 //   true        ouvert à tous
