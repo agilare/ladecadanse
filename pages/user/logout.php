@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST'
 
 $logger->info('Logout', ['user' => $_SESSION['user'] ?? 'undefined', 'idP' => (int) ($_SESSION['SidPersonne'] ?? 0)]);
 
-$videur->logout(); // destruction des caractéristiques de la session en cours
+$authenticator->logout(); // destruction des caractéristiques de la session en cours
 
 header("Location: /index.php", true, 303);
 exit();

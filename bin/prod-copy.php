@@ -686,7 +686,7 @@ if ($phase !== 'files') {
                 'email' => 'user' . $id . '@example.test',
                 'cookie' => '',
                 // sel du stockage sha1 historique : le laisser ferait tenter à
-                // Sentry l'ancienne vérification avant password_verify()
+                // Authenticator l'ancienne vérification avant password_verify()
                 'gds' => '',
                 'affiliation' => '',
             ]);

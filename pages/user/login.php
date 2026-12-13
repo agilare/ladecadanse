@@ -2,6 +2,7 @@
 
 require_once("../../app/bootstrap.php");
 
+use Ladecadanse\Security\AuthenticationFailure;
 use Ladecadanse\UserLevel;
 use Ladecadanse\Utils\QueryParamValidator;
 use Ladecadanse\Utils\Validateur;
@@ -23,7 +24,7 @@ if ($authorization->checkGroup(UserLevel::MEMBER))
 $formTokenName = 'form_token_user_login';
 
 /**
- * Échecs signalés par Sentry, qui redirige vers cette page en nommant la cause
+ * Échecs de connexion : la page se redirige vers elle-même en nommant la cause
  * dans ?msg. Les clés sont donc aussi la liste blanche du paramètre d'url.
  */
 $messages_echec = [
@@ -84,19 +85,24 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
         if ($verif->nbErreurs() === 0)
         {
             /*
-             * checkLogin() redirige dans tous les cas : vers l'accueil si le compte se
-             * vérifie, vers cette page avec un ?msg qui dit pourquoi sinon. Rien ne
-             * doit donc être rendu ensuite.
+             * On redirige dans tous les cas, rien ne doit donc être rendu ensuite. Un
+             * compte introuvable et un mot de passe faux reçoivent le même message :
+             * les distinguer dirait quels comptes existent.
              */
-            $videur->checkLogin(
-                $champs['pseudo'],
-                $motdepasse,
-                UserLevel::MEMBER,
-                "/",
-                '/user/login.php?msg=faux',
-                $champs['memoriser']
-            );
+            $result = $authenticator->authenticate($champs['pseudo'], $motdepasse, UserLevel::MEMBER);
 
+            if (!$result->isSuccess())
+            {
+                $msg = $result->failure === AuthenticationFailure::AmbiguousEmail ? 'email_ambigu' : 'faux';
+                header("Location: /user/login.php?msg=" . $msg);
+                exit();
+            }
+
+            $authenticator->logIn($result, $champs['memoriser']);
+
+            // chemins absolus : cette page est en sous-répertoire, « admin/index.php »
+            // mènerait à /user/admin/index.php
+            header("Location: " . ($result->userLevel() === UserLevel::SUPERADMIN ? "/admin/index.php" : "/"));
             exit();
         }
     }

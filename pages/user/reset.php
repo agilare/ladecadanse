@@ -67,7 +67,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
             /**
              * Compte correspondant à une des deux colonnes d'identification.
              *
-             * Le filtre sur statut suit celui de Sentry, qui n'accepte au login que les
+             * Le filtre sur statut suit celui d'Authenticator, qui n'accepte au login que les
              * comptes actifs : sans lui, un compte désactivé recevait un lien de
              * réinitialisation qui ne pouvait mener nulle part, et la page 2 finissait en
              * impasse faute de compte à proposer.

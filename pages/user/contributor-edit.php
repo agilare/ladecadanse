@@ -83,7 +83,7 @@ if (isset($_POST['formulaire']) && $_POST['formulaire'] === 'ok')
     {
         $message = (string) $contributor_form->getResultMessage();
 
-        // 0 comme Sentry quand le compte n'a pas de lieu : un lieu retiré cesse aussitôt de donner
+        // 0 comme Authenticator quand le compte n'a pas de lieu : un lieu retiré cesse aussitôt de donner
         // ses droits, au lieu de les garder jusqu'à la prochaine connexion
         if ($is_own_account && $contributor_form->canEditAffiliations())
         {

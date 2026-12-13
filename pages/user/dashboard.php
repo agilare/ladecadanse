@@ -155,7 +155,7 @@ if ($erreur === null && isset($_POST['erase_account']))
 
 /*
  * « Se déconnecter des autres appareils » : ferme les sessions ouvertes ailleurs et oublie les
- * appareils mémorisés, voir Sentry::logoutOtherDevices(). Ouvert à qui gère la fiche, donc à un
+ * appareils mémorisés, voir Authenticator::logoutOtherDevices(). Ouvert à qui gère la fiche, donc à un
  * administrateur devant un compte compromis. En POST avec jeton, comme l'effacement.
  */
 $estSoiMeme = (int) $_SESSION['SidPersonne'] === $get['idP'];
@@ -168,7 +168,7 @@ if ($erreur === null && isset($_POST['logout_other_devices']))
     }
     else
     {
-        $videur->logoutOtherDevices($get['idP']);
+        $authenticator->logoutOtherDevices($get['idP']);
         $logger->info('[user-logout-other-devices]', ['idP' => $get['idP'], 'by' => (int) $_SESSION['SidPersonne']]);
 
         $_SESSION['user_flash_msg'] = $estSoiMeme
