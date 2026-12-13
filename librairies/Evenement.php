@@ -233,18 +233,44 @@ class Evenement
         int $excludeIdE = 0,
         int $maxLevenshtein = 5,
     ): array {
+        return self::findSimilarEvenementsOnDates($titre, $idLieu, $nomLieu, [$dateEvenement], $excludeIdE, $maxLevenshtein)[$dateEvenement] ?? [];
+    }
+
+    /**
+     * Événements au titre proche, dans le même lieu, pour plusieurs dates en une requête :
+     * la copie d'un événement vers une plage en interroge jusqu'à cent.
+     *
+     * @param list<string> $dates dates ISO
+     * @return array<string, list<array<string, mixed>>> par date ; une date sans événement
+     *     similaire n'a pas de clé
+     */
+    public static function findSimilarEvenementsOnDates(
+        string $titre,
+        int $idLieu,
+        string $nomLieu,
+        array $dates,
+        int $excludeIdE = 0,
+        int $maxLevenshtein = 5,
+    ): array {
         global $connectorPdo;
 
         $normalizedTitre = self::normalizeTitre($titre);
-        if ($normalizedTitre === '')
+        if ($normalizedTitre === '' || $dates === [])
         {
             return [];
         }
 
         $params = [
-            ':date' => $dateEvenement,
             ':excludeIdE' => $excludeIdE,
         ];
+
+        // un marqueur par date : PDO, sans émulation, refuse un marqueur nommé réutilisé
+        $dateMarkers = [];
+        foreach (array_values($dates) as $i => $date)
+        {
+            $dateMarkers[] = ':date' . $i;
+            $params[':date' . $i] = $date;
+        }
 
         if ($idLieu <= 0 && $nomLieu === '')
         {
@@ -275,10 +301,11 @@ class Evenement
             l.nom AS l_nom
         FROM evenement e
         LEFT JOIN lieu l ON e.idLieu = l.idLieu
-        WHERE e.dateEvenement = :date
+        WHERE e.dateEvenement IN (" . implode(', ', $dateMarkers) . ")
             AND e.statut NOT IN ('inactif', 'propose')
             AND e.idEvenement <> :excludeIdE
-            AND $lieuClause";
+            AND $lieuClause
+        ORDER BY e.dateEvenement, e.idEvenement";
 
         $stmt = $connectorPdo->prepare($sql);
         $stmt->execute($params);
@@ -298,7 +325,7 @@ class Evenement
             }
             if (levenshtein($normalizedTitre, $candidateNorm) <= $maxLevenshtein)
             {
-                $similar[] = $row;
+                $similar[(string) $row['dateEvenement']][] = $row;
             }
         }
 
