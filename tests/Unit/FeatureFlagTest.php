@@ -9,7 +9,7 @@ use Ladecadanse\FeatureFlag;
 use Ladecadanse\UserLevel;
 
 /**
- * Drapeaux à trois états, dont la préversion réservée aux administrateurs.
+ * Drapeaux à trois états, dont la préversion réservée aux administrateurs et éditeurs.
  *
  * Les constantes de test sont définies ici plutôt que dans l'amorce de suite :
  * une constante ne se redéfinit pas, et chaque état a besoin de la sienne.
@@ -68,13 +68,22 @@ final class FeatureFlagTest extends Unit
         $this->assertFalse(FeatureFlag::estActive('TEST_FLAG_PREVIEW'));
     }
 
-    public function testPreviewEstFermeeAUnAuteur(): void
+    public function testPreviewEstFermeeAUnContributeur(): void
     {
-        // la limite est ADMIN : un auteur, qui publie pourtant des événements,
+        // la limite est AUTHOR : un contributeur, qui publie pourtant des événements,
         // ne doit pas voir la fonctionnalité
-        $_SESSION['Sgroupe'] = UserLevel::AUTHOR;
+        $_SESSION['Sgroupe'] = UserLevel::ACTOR;
 
         $this->assertFalse(FeatureFlag::estActive('TEST_FLAG_PREVIEW'));
+        $this->assertFalse(FeatureFlag::estEnPreview('TEST_FLAG_PREVIEW'));
+    }
+
+    public function testPreviewEstOuverteAUnEditeur(): void
+    {
+        $_SESSION['Sgroupe'] = UserLevel::AUTHOR;
+
+        $this->assertTrue(FeatureFlag::estActive('TEST_FLAG_PREVIEW'));
+        $this->assertTrue(FeatureFlag::estEnPreview('TEST_FLAG_PREVIEW'));
     }
 
     public function testPreviewEstOuverteAUnAdministrateur(): void

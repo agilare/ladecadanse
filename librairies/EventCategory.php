@@ -19,7 +19,7 @@ use InvalidArgumentException;
  * Les méthodes de règle prennent $withPreview sans valeur par défaut, et les trois
  * méthodes de décision sont les seules à consulter le drapeau. C'est délibéré : le flux
  * RSS est mis en cache pour tout le monde et l'API n'a pas de session, si bien qu'un
- * appel qui aurait pu omettre l'audience aurait servi la préversion d'un administrateur
+ * appel qui aurait pu omettre l'audience aurait servi la préversion d'un membre de l'équipe
  * de passage au public pendant un quart d'heure. Ici, l'oubli ne compile pas.
  *
  * Les clés restent en français : ce sont les valeurs stockées en base, pas des symboles.
@@ -73,7 +73,7 @@ final class EventCategory
         return FeatureFlag::estActive(self::FLAG);
     }
 
-    /** Sont-elles montrées à titre de préversion, aux seuls administrateurs ? */
+    /** Sont-elles montrées à titre de préversion, aux seuls administrateurs et éditeurs ? */
     public static function isInPreview(): bool
     {
         return FeatureFlag::estEnPreview(self::FLAG);
@@ -121,7 +121,7 @@ final class EventCategory
     /**
      * La liste à présenter au formulaire d'un événement déjà enregistré.
      *
-     * Un événement classé « cours » que son auteur non administrateur vient modifier : sans
+     * Un événement classé « cours » que son auteur, hors préversion, vient modifier : sans
      * rien, aucun bouton n'est coché, le `required` force un choix, et la première
      * correction de faute de frappe efface le classement de la modération. La clé du
      * repli est donc remplacée, à sa place, par la catégorie stockée — le bouton garde le

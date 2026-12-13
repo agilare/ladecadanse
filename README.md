@@ -111,7 +111,7 @@ Désactivé par défaut. Le drapeau `PDF_CONVERSION_ENABLED` d'`app/env.php` pre
 
 ```php
 define("PDF_CONVERSION_ENABLED", false);       // personne
-define("PDF_CONVERSION_ENABLED", 'preview');   // administrateurs seulement
+define("PDF_CONVERSION_ENABLED", 'preview');   // administrateurs et éditeurs seulement
 define("PDF_CONVERSION_ENABLED", true);        // tout le monde
 ```
 

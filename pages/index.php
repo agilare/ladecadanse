@@ -70,7 +70,7 @@ if (isset($_GET['tri_agenda']) && in_array($_GET['tri_agenda'], $tab_tri_agenda)
 }
 
 /*
- * La catégorie « cours » est en préversion réservée aux administrateurs (drapeau
+ * La catégorie « cours » est en préversion réservée aux administrateurs et éditeurs (drapeau
  * d'app/env.php). Pour tous les autres, un événement classé « cours » se range et
  * s'affiche en « divers » : le repli se joue en SQL (première colonne et rang de tri, plus
  * bas), l'affichage des libellés dans Evenement::categoryLabel().
@@ -86,7 +86,7 @@ if (isset($_GET['genre_tab']) && in_array($_GET['genre_tab'], $valid_genre_tabs,
 $current_genre_tab = $_SESSION['user_prefs_agenda_genre']; // initialisé dans bootstrap.php
 
 // Un filtre mémorisé que la liste ne propose plus — drapeau rétrogradé, ou session
-// d'administrateur survivant à sa déconnexion — bloquerait la page : son onglet n'étant
+// d'éditeur survivant à sa déconnexion — bloquerait la page : son onglet n'étant
 // plus rendu, le lien « retirer le filtre » n'existe plus, et l'agenda ne dirait plus que
 // « Pas d'événement … prévu ce jour ». On revient à « tous » plutôt qu'au repli : personne
 // n'a demandé les divers.
@@ -100,7 +100,7 @@ if (!in_array($current_genre_tab, $valid_genre_tabs, true))
  * Repères de temporalité (#51) : où en est chaque événement par rapport à l'heure de chargement.
  * La journée du jour seulement — sur une journée passée toutes les cartes diraient « terminé »,
  * sur une journée à venir elles compteraient en jours. Commandé par un drapeau (app/env.php),
- * dont l'état 'preview' le réservait aux administrateurs, et posé sur le seul agenda — les autres
+ * dont l'état 'preview' le réserve aux administrateurs et éditeurs, et posé sur le seul agenda — les autres
  * listes d'événements n'affichent pas de repère. La mise en page du bloc « pratique », elle, est
  * celle de toutes les cartes du site, quelle que soit la date.
  */
@@ -328,18 +328,18 @@ include("_header.inc.php");
     <div id="prochains_evenements">
 
         <?php
-        // Une préversion qui ne se signale pas se croit livrée : l'administrateur qui l'éprouve
-        // doit voir qu'il est seul à disposer de ces repères, et à quelle heure ils sont figés.
+        // Une préversion qui ne se signale pas se croit livrée : l'équipe qui l'éprouve
+        // doit voir qu'elle est seule à disposer de ces repères, et à quelle heure ils sont figés.
         if ($time_status_preview) : ?>
-            <p class="even-time-preview"><i class="fa fa-clock-o" aria-hidden="true"></i>&nbsp;Repères de temporalité en préversion : vous seuls, administrateurs, les voyez</p>
+            <p class="even-time-preview"><i class="fa fa-clock-o" aria-hidden="true"></i>&nbsp;Repères de temporalité en préversion : vous seuls, administrateurs et éditeurs, les voyez</p>
         <?php endif; ?>
 
 
         <?php
-        // Même raison : sans cette ligne, un administrateur classe en « cours » sans savoir
+        // Même raison : sans cette ligne, un éditeur classe en « cours » sans savoir
         // que le public lit toujours « divers ». La seconde phrase est la plus utile.
         if ($new_categories_preview) : ?>
-            <p class="even-time-preview"><i class="fa fa-filter" aria-hidden="true"></i>&nbsp;« Cours/ateliers/stages » est en préversion : vous seuls, administrateurs, voyez cette catégorie. Pour tous les autres, un cours reste rangé dans « divers ».</p>
+            <p class="even-time-preview"><i class="fa fa-filter" aria-hidden="true"></i>&nbsp;« Cours/ateliers/stages » est en préversion : vous seuls, administrateurs et éditeurs, voyez cette catégorie. Pour tous les autres, un cours reste rangé dans « divers ».</p>
         <?php endif; ?>
 
         <?php
