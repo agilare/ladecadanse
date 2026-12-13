@@ -119,13 +119,13 @@ $is_chronological_order = ($_SESSION['user_prefs_agenda_order'] == "horaire_debu
 $sql_user_prefs_agenda_order = $is_chronological_order ? "e.horaire_debut ASC" : "e.dateAjout DESC";
 
 /*
- * POC, administrateurs seulement : masquer les événements terminés de la journée en cours.
+ * POC, administrateurs et éditeurs seulement : masquer les événements terminés de la journée en cours.
  * « Terminé » se décide par EvenementTimeStatus, comme le repère des cartes, parce que la fin
  * est souvent estimée d'après le genre (#65) : la recalculer en SQL ferait deux règles. D'où
  * une première lecture des seuls horaires, dont les événements terminés sont ensuite exclus.
  * Un événement sans horaire exploitable n'est jamais dit terminé, il reste affiché.
  */
-$can_filter_past_events = $is_courant_today && $authorization->isPersonneAdmin($_SESSION);
+$can_filter_past_events = $is_courant_today && $authorization->isPersonneEditor($_SESSION);
 if ($can_filter_past_events && in_array($_GET['show_past'] ?? null, ['0', '1'], true))
 {
     $_SESSION['user_prefs_agenda_show_past'] = $_GET['show_past'] === '1';
@@ -378,7 +378,7 @@ include("_header.inc.php");
             <form action="index.php" method="get" id="past_events_filter">
                 <?php /* décochée, une case n'est pas transmise : le champ caché envoie alors 0 */ ?>
                 <input type="hidden" name="show_past" value="0">
-                <label title="Afficher les événements terminés (administrateurs)"><input type="checkbox" name="show_past" value="1" class="js-auto-submiter" autocomplete="off"<?php if (!$hide_past_events) : ?> checked<?php endif; ?>> Terminés<?php if ($past_events_ids !== []) : ?> (<?= count($past_events_ids) ?>)<?php endif; ?></label>
+                <label title="Afficher les événements terminés (administrateurs et éditeurs)"><input type="checkbox" name="show_past" value="1" class="js-auto-submiter" autocomplete="off"<?php if (!$hide_past_events) : ?> checked<?php endif; ?>> Terminés<?php if ($past_events_ids !== []) : ?> (<?= count($past_events_ids) ?>)<?php endif; ?></label>
             </form>
             <?php endif; ?>
             <div class="spacer"></div>

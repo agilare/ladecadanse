@@ -14,6 +14,7 @@ Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).
 
 ### Changed
 - preview : features behind a `'preview'` flag are shown to editors (level 6), no longer to administrators only
+- editors : the agenda's "Terminés" filter, the event page's link back to the agenda and the mouseless mode are open to them too
 - agenda : the time markers #51 are shown to everyone — a countdown within one hour, a progress bar once started, a grey full bar reading `Terminé` once it is over ; what is out of reach fades on its schedule only. The address and the price sit on the left under their own icon, on every event card and every date. The markers also reach the lieu, organisateur and event pages and the search results, on today's events only — see [docs/fonctionnalites/agenda.md](docs/fonctionnalites/agenda.md#repères-de-temporalité)
 - agenda : the schedule complement goes on its own line, under the start and end times
 - home : "Derniers événements ajoutés" lists 8 events per page, up to 96, loaded without reloading the page, with shortened titles and months, the category in the title tooltip, and favorite, edit and author icons

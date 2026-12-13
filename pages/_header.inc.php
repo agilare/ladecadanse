@@ -3,11 +3,11 @@ use Ladecadanse\HtmlShrink;
 use Ladecadanse\Personne;
 use Ladecadanse\UserLevel;
 
-// Mode « mouseless » (entraînement aux raccourcis clavier) : réservé aux administrateurs,
+// Mode « mouseless » (entraînement aux raccourcis clavier) : réservé aux administrateurs et éditeurs,
 // qui sont ceux qui enchaînent le plus d'actions sur le site. Le mode n'ayant aucun enjeu
 // de sécurité, le verrou est purement au rendu : sans le script d'amorçage ci-dessous,
 // mouseless.js ne s'active jamais.
-$mouseless_allowed = isset($_SESSION['Sgroupe']) && (int) $_SESSION['Sgroupe'] <= UserLevel::ADMIN;
+$mouseless_allowed = isset($_SESSION['Sgroupe']) && (int) $_SESSION['Sgroupe'] <= UserLevel::AUTHOR;
 
 $page_url_absolue = isset($page_url) ? sanitizeForHtml(SITE_CANONICAL_URL . '/' . $page_url) : null;
 $page_titre_complet = sanitizeForHtml($page_titre) . " - La décadanse";
