@@ -719,6 +719,25 @@ font-family:Georgia;
 }
 
 /* Le titre rappelle la date et l'horaire de l'événement d'origine : plus long, donc plus petit */
+.msg_ok_copy .table
+{
+	width:100%;
+}
+
+/* le formulaire de copie, aligné sur le titre et sur le bandeau de résultat */
+.copy-form-wrap
+{
+	width:94%;
+	margin:0 auto;
+}
+
+#ajouter_editer.copy-form
+{
+	margin:0;
+	border-radius:4px;
+	background:#efefef;
+}
+
 #entete_contenu h1.copy-title
 {
 	width:100%;
@@ -760,11 +779,10 @@ font-family:Georgia;
 
 #ajouter_editer .copy-dates label
 {
+	float:none;
 	width:auto;
 	margin:0;
 	padding:0;
-	text-align:left;
-	width:auto;
 	text-align:left;
 }
 
