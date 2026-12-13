@@ -37,7 +37,7 @@ class UserLevel
     private const DESCRIPTIONS = [
         self::SUPERADMIN => "Tous les droits, dont l'attribution des groupes, la modification et l'effacement des comptes",
         self::ADMIN => "Administration : gestion des événements, des comptes en lecture, envois groupés, suivi des robots",
-        self::AUTHOR => "Modifie tous les événements, lieux et organisateurs, et rattache les comptes à leurs fiches",
+        self::AUTHOR => "Modifie tous les événements, lieux et organisateurs, rattache les comptes à leurs fiches et voit les nouveautés en preview",
         self::ACTOR => "Ajoute des événements sans modération ; modifie les siens et les fiches de son lieu et de ses organisateurs",
         self::MEMBER => "Favoris ; n'ajoute pas d'événements",
     ];

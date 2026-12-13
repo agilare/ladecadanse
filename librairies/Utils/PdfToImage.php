@@ -55,7 +55,7 @@ final class PdfToImage
      * L'acceptation des PDF est-elle ouverte à l'utilisateur courant ?
      *
      * Un seul endroit connaît le nom du drapeau, alors que trois fichiers en
-     * dépendent. La valeur 'preview' le réserve aux administrateurs — voir
+     * dépendent. La valeur 'preview' le réserve aux administrateurs et éditeurs — voir
      * FeatureFlag.
      */
     public static function estActive(): bool
@@ -63,7 +63,7 @@ final class PdfToImage
         return FeatureFlag::estActive(self::DRAPEAU);
     }
 
-    /** La fonctionnalité est-elle montrée en préversion, aux seuls administrateurs ? */
+    /** La fonctionnalité est-elle montrée en préversion, aux seuls administrateurs et éditeurs ? */
     public static function estEnPreview(): bool
     {
         return FeatureFlag::estEnPreview(self::DRAPEAU);

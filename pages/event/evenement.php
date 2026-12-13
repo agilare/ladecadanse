@@ -335,8 +335,8 @@ include("../_header.inc.php");
 
     </article>
 
-    <?php // POC réservé aux admins : retour à l'événement dans l'agenda du jour, par son ancre
-    $showAgendaLink = isset($_SESSION['Sgroupe']) && $_SESSION['Sgroupe'] <= UserLevel::ADMIN; ?>
+    <?php // POC réservé aux administrateurs et éditeurs : retour à l'événement dans l'agenda du jour, par son ancre
+    $showAgendaLink = $authorization->isPersonneEditor($_SESSION); ?>
     <?php if (!empty($events_siblings[1]) || $showAgendaLink) : ?>
     <div id="footer_navigation">
         <div class="entete_contenu_navigation event-footer-navigation" style="float:left">

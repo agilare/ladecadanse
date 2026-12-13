@@ -195,11 +195,11 @@ $aide_formats_image = $pdf_accepte
     ? 'Formats JPEG, PNG, GIF, WebP ou PDF (seule la 1re page sera gardée); max. 5 Mo'
     : 'Formats JPEG, PNG, GIF ou WebP; max. 5 Mo';
 
-// Une préversion qui ne se signale pas se croit livrée : l'administrateur qui
-// l'éprouve doit voir qu'il est seul à en disposer.
+// Une préversion qui ne se signale pas se croit livrée : l'équipe qui
+// l'éprouve doit voir qu'elle est seule à en disposer.
 if (PdfToImage::estEnPreview())
 {
-    $aide_formats_image .= ' <em>(l\'envoi de PDF est en préversion : vous seuls, administrateurs, le voyez)</em>';
+    $aide_formats_image .= ' <em>(l\'envoi de PDF est en préversion : vous seuls, administrateurs et éditeurs, le voyez)</em>';
 }
 
 /*
@@ -1379,10 +1379,10 @@ if ($show_form)
         <div class="guideChamp" style="margin-top:1em">Si l'événement couvre plusieurs catégories, choisissez celle qui prédomine</div>
         <?php
         // Une préversion qui ne se signale pas se croit livrée. La seconde phrase est la plus
-        // utile : sans elle, un administrateur classe en « cours » sans savoir que le public
+        // utile : sans elle, un éditeur classe en « cours » sans savoir que le public
         // lit toujours « divers ».
         if (EventCategory::isInPreview()) : ?>
-        <div class="guideChamp"><em>« Cours/ateliers/stages » est en préversion : vous seuls, administrateurs, voyez cette catégorie. Pour tous les autres, un cours reste rangé dans « divers ».</em></div>
+        <div class="guideChamp"><em>« Cours/ateliers/stages » est en préversion : vous seuls, administrateurs et éditeurs, voyez cette catégorie. Pour tous les autres, un cours reste rangé dans « divers ».</em></div>
         <?php endif; ?>
         <?php echo $verif->getHtmlErreur("genre"); ?>
     </fieldset>
@@ -1393,7 +1393,7 @@ if ($show_form)
             <?php
             // Calendrier "always visible" (Zebra_DatePicker) déployé en permanence sous le champ date,
             // au lieu du calendrier surgissant au clic. Commandé par un drapeau (app/env.php), dont
-            // l'état 'preview' le réserve aux administrateurs — sans quoi tout le monde voit le
+            // l'état 'preview' le réserve aux administrateurs et éditeurs — sans quoi tout le monde voit le
             // calendrier ordinaire.
             $calendrier_toujours_visible = FeatureFlag::estActive('DATEPICKER_ALWAYS_VISIBLE_ENABLED');
             ?>
@@ -1410,10 +1410,10 @@ if ($show_form)
                     // ajustée dynamiquement en JS (forms.js) selon le nombre de semaines du mois et la largeur d'écran
                     ?><div id="calendarDiv" style="position: relative; margin-top: 6px;"></div>
                     <?php
-                        // Une préversion qui ne se signale pas se croit livrée : l'administrateur qui
-                        // l'éprouve doit voir qu'il est seul à disposer de ce calendrier.
+                        // Une préversion qui ne se signale pas se croit livrée : l'équipe qui
+                        // l'éprouve doit voir qu'elle est seule à disposer de ce calendrier.
                         if (FeatureFlag::estEnPreview('DATEPICKER_ALWAYS_VISIBLE_ENABLED')) { ?>
-                            <div class="guideChamp"><em>Calendrier en préversion : vous seuls, administrateurs, le voyez</em></div>
+                            <div class="guideChamp"><em>Calendrier en préversion : vous seuls, administrateurs et éditeurs, le voyez</em></div>
                     <?php }
                     } ?>
                 </div>
@@ -1458,7 +1458,7 @@ if ($show_form)
             /*
              * Bloc de saisie manuelle du lieu, replié dans un <details> fermé par défaut.
              * Commandé par un drapeau (app/env.php), dont l'état 'preview' le réserve aux
-             * administrateurs — sans quoi le bloc reste déplié comme avant, pour tout le monde.
+             * administrateurs et éditeurs — sans quoi le bloc reste déplié comme avant, pour tout le monde.
              *
              * L'état d'ouverture est décidé ici, et non au chargement en JS : le bloc s'afficherait
              * sinon fermé puis s'ouvrirait sous les yeux de l'utilisateur.
@@ -1518,10 +1518,10 @@ if ($show_form)
             <details id="evenement-lieu-pastrouve"<?php echo $lieu_manuel_ouvert ? ' open' : ''; ?>>
                 <summary>Pas dans la liste&nbsp;?</summary>
                 <?php
-                // Une préversion qui ne se signale pas se croit livrée : l'administrateur qui
-                // l'éprouve doit voir qu'il est seul à voir ce bloc replié.
+                // Une préversion qui ne se signale pas se croit livrée : l'équipe qui
+                // l'éprouve doit voir qu'elle est seule à voir ce bloc replié.
                 if (FeatureFlag::estEnPreview('LIEU_MANUAL_COLLAPSIBLE_ENABLED')) { ?>
-                    <div class="guideChamp"><em>Repli en préversion : vous seuls, administrateurs, le voyez</em></div>
+                    <div class="guideChamp"><em>Repli en préversion : vous seuls, administrateurs et éditeurs, le voyez</em></div>
                 <?php } ?>
             <?php else : ?>
             <div id="evenement-lieu-pastrouve">
