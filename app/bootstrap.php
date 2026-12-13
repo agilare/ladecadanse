@@ -13,6 +13,8 @@ use Ladecadanse\Organisateur;
 use Ladecadanse\Security\Authenticator;
 use Ladecadanse\Security\Authorization;
 use Ladecadanse\Security\AuthorizationRepository;
+use Ladecadanse\Security\RememberTokens;
+use Ladecadanse\UserRepository;
 use Ladecadanse\Utils\DbConnector;
 use Ladecadanse\Utils\DbConnectorPdo;
 use Monolog\Logger;
@@ -162,7 +164,11 @@ $connectorPdo = DbConnectorPdo::getInstance();
 
 $authorization = new Authorization(new AuthorizationRepository($connectorPdo->getPDO()));
 
-$authenticator = new Authenticator($connectorPdo->getPDO(), $logger);
+$authenticator = new Authenticator(
+    new UserRepository($connectorPdo->getPDO()),
+    new RememberTokens($connectorPdo->getPDO()),
+    $logger
+);
 $authenticator->restoreUserContext();
 
 $tplEngine = new TemplateEngine(__DIR__ . "/../resources/templates/");

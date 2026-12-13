@@ -3,25 +3,18 @@
 namespace Ladecadanse\Security;
 
 use Ladecadanse\UserLevel;
+use Ladecadanse\UserRepository;
 use Ladecadanse\Utils\LogSafe;
-use PDO;
 use Psr\Log\LoggerInterface;
 
 /**
  * Lance la session et vérifie le login du visiteur.
  *
- * Toutes les requêtes passent par PDO et des requêtes préparées (#122) : la classe
- * n'échappe plus elle-même les valeurs, et le pilote se charge du typage.
+ * Ne porte que les règles de connexion : les comptes se lisent et s'écrivent par
+ * UserRepository, les jetons « Rester connecté-e » par RememberTokens (#310).
  */
 class Authenticator
 {
-    /**
-     * Colonnes du compte lues à chaque vérification. Listées une fois : les trois
-     * points d'entrée (session, formulaire, cookie) doivent remplir le même tableau,
-     * puisque tous trois débouchent sur initSession(). `gds` ne sert qu'à authenticate().
-     */
-    private const USER_COLUMNS = 'idPersonne, pseudo, mot_de_passe, groupe, region, email, gds, session_epoch';
-
     private const REMEMBER_COOKIE = 'ladecadanse_remember';
 
     /**
@@ -32,11 +25,12 @@ class Authenticator
      */
     private array $userdata;
 
-    private readonly RememberTokens $rememberTokens;
-
-    public function __construct(private readonly PDO $pdo, private readonly LoggerInterface $logger)
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly RememberTokens $rememberTokens,
+        private readonly LoggerInterface $logger,
+    )
     {
-        $this->rememberTokens = new RememberTokens($pdo);
     }
 
     /**
@@ -98,15 +92,9 @@ class Authenticator
             return false;
         }
 
-        $stmt = $this->pdo->prepare(
-            "SELECT " . self::USER_COLUMNS . "
-             FROM personne
-             WHERE idPersonne = :idP AND statut = 'actif'"
-        );
-        $stmt->execute([':idP' => (int) $_SESSION['SidPersonne']]);
-        $userdata = $stmt->fetch(PDO::FETCH_ASSOC);
+        $userdata = $this->users->findActiveById((int) $_SESSION['SidPersonne']);
 
-        if ($userdata === false)
+        if ($userdata === null)
         {
             unset($this->userdata);
 
@@ -198,24 +186,7 @@ class Authenticator
          */
         $estEmail = filter_var($user, FILTER_VALIDATE_EMAIL) !== false;
 
-        // deux marqueurs pour la même valeur : les requêtes préparées natives (PDO est
-        // configuré sans émulation) refusent qu'un marqueur nommé serve deux fois
-        $stmt = $this->pdo->prepare(
-            "SELECT " . self::USER_COLUMNS . "
-             FROM personne
-             WHERE " . ($estEmail ? "(pseudo = :pseudo OR email = :email)" : "pseudo = :pseudo") . "
-               AND groupe <= :groupe AND statut = 'actif'"
-        );
-
-        $params = [':pseudo' => $user, ':groupe' => $group];
-
-        if ($estEmail)
-        {
-            $params[':email'] = $user;
-        }
-
-        $stmt->execute($params);
-        $comptes = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $comptes = $this->users->findActiveByLogin($user, $estEmail, $group);
 
         if ($estEmail && count($comptes) > 1)
         {
@@ -256,19 +227,14 @@ class Authenticator
         if ($isPassCorrectOldMethod || password_needs_rehash((string) $account['mot_de_passe'], PASSWORD_DEFAULT))
         {
             $account['mot_de_passe'] = password_hash($pass, PASSWORD_DEFAULT);
+            // le sel du stockage historique est vidé avec lui : la suite doit le voir comme la base
+            $account['gds'] = '';
 
-            $stmt = $this->pdo->prepare(
-                "UPDATE personne SET last_login = NOW(), inactivity_notified_at = NULL, mot_de_passe = :hash, gds = ''
-                 WHERE idPersonne = :idP"
-            );
-            $stmt->execute([':hash' => $account['mot_de_passe'], ':idP' => (int) $account['idPersonne']]);
+            $this->users->recordLogin((int) $account['idPersonne'], $account['mot_de_passe']);
         }
         else
         {
-            // inactivity_notified_at repart à NULL : qui revient après un avertissement
-            // d'inactivité retrouve son délai complet (voir InactiveAccountRetention)
-            $stmt = $this->pdo->prepare("UPDATE personne SET last_login = NOW(), inactivity_notified_at = NULL WHERE idPersonne = :idP");
-            $stmt->execute([':idP' => (int) $account['idPersonne']]);
+            $this->users->recordLogin((int) $account['idPersonne']);
         }
 
         return AuthenticationResult::succeeded($account);
@@ -303,20 +269,9 @@ class Authenticator
     private function restoreFromRememberCookie(string $cookie): bool
     {
         $token = $this->rememberTokens->consume($cookie);
-        $userdata = false;
+        $userdata = $token === null ? null : $this->users->findActiveById($token['user_id']);
 
-        if ($token !== null)
-        {
-            $stmt = $this->pdo->prepare(
-                "SELECT " . self::USER_COLUMNS . "
-                 FROM personne
-                 WHERE idPersonne = :idP AND statut = 'actif'"
-            );
-            $stmt->execute([':idP' => $token['user_id']]);
-            $userdata = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
-        if ($token === null || $userdata === false)
+        if ($token === null || $userdata === null)
         {
             unset($this->userdata);
 
@@ -340,8 +295,7 @@ class Authenticator
          * depuis des années — et la durée de conservation des comptes
          * (Ladecadanse\InactiveAccountRetention) l'aurait anonymisé alors qu'il contribue.
          */
-        $stmt = $this->pdo->prepare("UPDATE personne SET last_login = NOW(), inactivity_notified_at = NULL WHERE idPersonne = :idP");
-        $stmt->execute([':idP' => (int) $userdata['idPersonne']]);
+        $this->users->recordLogin((int) $userdata['idPersonne']);
 
         session_regenerate_id(true); // to avoid session fixation attack
         $this->initSession();
@@ -357,11 +311,7 @@ class Authenticator
      */
     private function initSession(): void
     {
-        $stmt = $this->pdo->prepare(
-            "SELECT idAffiliation FROM affiliation WHERE idPersonne = :idP AND genre = 'lieu'"
-        );
-        $stmt->execute([':idP' => (int) $this->userdata['idPersonne']]);
-        $idAffiliation = $stmt->fetchColumn();
+        $idAffiliation = $this->users->findVenueAffiliationId((int) $this->userdata['idPersonne']);
 
         //remplissage des variables de session
         $_SESSION["SidPersonne"] = $this->userdata["idPersonne"];
@@ -373,7 +323,7 @@ class Authenticator
         $_SESSION["Sgroupe"] = $this->userdata["groupe"];
         $_SESSION['Semail'] = $this->userdata['email'];
         $_SESSION['Sregion'] = $this->userdata['region'];
-        $_SESSION['Saffiliation_lieu'] = $idAffiliation === false ? 0 : $idAffiliation;
+        $_SESSION['Saffiliation_lieu'] = $idAffiliation;
     }
 
     /**
@@ -404,14 +354,11 @@ class Authenticator
      */
     public function logoutOtherDevices(int $idPersonne): void
     {
-        $stmt = $this->pdo->prepare("UPDATE personne SET session_epoch = session_epoch + 1 WHERE idPersonne = :idP");
-        $stmt->execute([':idP' => $idPersonne]);
+        $sessionEpoch = $this->users->incrementSessionEpoch($idPersonne);
 
         if (!empty($_SESSION['logged']) && (int) ($_SESSION['SidPersonne'] ?? 0) === $idPersonne)
         {
-            $stmt = $this->pdo->prepare("SELECT session_epoch FROM personne WHERE idPersonne = :idP");
-            $stmt->execute([':idP' => $idPersonne]);
-            $_SESSION['session_epoch'] = (int) $stmt->fetchColumn();
+            $_SESSION['session_epoch'] = $sessionEpoch;
         }
 
         $this->revokeRememberedDevices($idPersonne);
