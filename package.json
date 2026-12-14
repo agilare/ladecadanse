@@ -9,7 +9,7 @@
         "postinstall": "node bin/libs-sync.mjs"
     },
     "devDependencies": {
-        "eslint": "^8.56.0",
+        "eslint": "^10.17.0",
         "jsdom": "^29.1.1",
         "vitest": "^4.1.12"
     },
