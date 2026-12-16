@@ -51,6 +51,7 @@ define("DARKVISITORS_ACCESS_TOKEN", '');
 
 define("BOT_MONITORING_ENABLED", false);
 define("BOT_MONITORING_SUSPECT_THRESHOLD", 150); // seuil de hits pour "humains suspects" dans le dashboard
+define("HONEYPOT_BLOCKING_ENABLED", false);
 
 // Acceptation des PDF dans les champs flyer et image (voir app/env_model.php).
 // L'image Docker installe imagick et Ghostscript : les deux voies de conversion

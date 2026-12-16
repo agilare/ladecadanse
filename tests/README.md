@@ -90,6 +90,7 @@ JavaScript is out of scope here (PhpBrowser does not execute it): the `beforeunl
 
 - an instance populated with the fake data described in [End to end](#end-to-end-user-application), reachable at `LADECADANSE_SITE_URL`
 - `BOT_MONITORING_ENABLED` set to `true` in `app/env.php` (for `BotMonitoringCest` and `AdminBotsCest`)
+- `HONEYPOT_BLOCKING_ENABLED` left to `false` on the instance under test if `LADECADANSE_TEST_HONEYPOT_OPEN` is set : the test opening the trap would otherwise get the test machine refused by every following test
 - an admin account (`groupe` <= 4) and an actor account (`groupe` 8)
 - three known event ids, see below
 
@@ -127,7 +128,7 @@ Tests whose variables are left empty are reported as **skipped**, not failed.
 - `EvenementActionsCest` — `event/actions.php`, behind the "Supprimer" and "Dépublier" links: a GET is refused (405), so is a POST without the session's CSRF token or with another one (400), and the token the "Dépublier" link carries gets through to the permission check. Every request names an event id that cannot exist, so even one wrongly accepted finds nothing to delete or unpublish
 - `AdminBotsCest` — the three views of the bot dashboard and its access control
 - `FormulairesRegressionCest` — server-side contract of the recent JS: `body[data-page]`, the `formulaire=ok` hidden field of `event/copy.php`, the clear-search button
-- `BotMonitoringCest` — honeypot (204, footer link, robots.txt)
+- `BotMonitoringCest` — honeypot (204, only with `LADECADANSE_TEST_HONEYPOT_OPEN` ; footer link, robots.txt)
 - `AgendaJourCest` — an impossible `?courant=` date (issue #265) falls back to the current day, on the agenda and on the calendar AJAX endpoint
 - `EvenementsPassesTriCest` — the sort menu of the "Passés" tab on the lieu and organisateur pages: which tab offers it, that both directions actually reorder the query, that either one lands on the most recent past events, and that the choice is remembered in session across both pages
 - `UserRegisterCest` — public registration: the form's guards (CSRF token, single use, honeypot, both affiliation selects), the password rules, an already taken login, and two malformed POSTs that used to raise a PHP warning (missing `organisateurs[]`, scalar fields posted as arrays). The "email already taken" branch — which renders the success message without inserting anything, to avoid email enumeration — is knowingly left uncovered: it would need a fixture address really present in the database, and a stale one would turn the test into an account creation

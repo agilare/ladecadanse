@@ -57,7 +57,7 @@ include("../_header.inc.php");
         <p>Cocher cette case dépose un marqueur qui exclut vos visites. Il vit dans votre navigateur, et disparaît donc si vous effacez vos cookies ou changez d’appareil. Le signal <em>Do Not Track</em>, lorsqu’un navigateur l’envoie encore, est respecté lui aussi.</p>
         <h3>Le suivi des robots</h3>
 
-        <p>Des robots d’indexation et d’aspiration visitent le site souvent, et peuvent peser lourd sur un hébergement modeste. Pour les gérer, chaque visite non identifiée est enregistrée avec son adresse&nbsp;IP, le nom du navigateur et le nombre de pages vues&nbsp;; les visiteurs humains sont compris, les deux ne se distinguant pas d’avance. Ces lignes s’effacent après 90&nbsp;jours, un an pour les adresses qui ignorent délibérément nos règles d’accès, et ne sont communiquées à personne.</p>
+        <p>Des robots d’indexation et d’aspiration visitent le site souvent, et peuvent peser lourd sur un hébergement modeste. Pour les gérer, chaque visite non identifiée est enregistrée avec son adresse&nbsp;IP, le nom du navigateur et le nombre de pages vues&nbsp;; les visiteurs humains sont compris, les deux ne se distinguant pas d’avance. Ces lignes s’effacent après 90&nbsp;jours, un an pour les adresses qui ignorent délibérément nos règles d’accès, et ne sont communiquées à personne. Ces dernières peuvent se voir refuser l’accès au site pendant quelques jours&nbsp;; les personnes connectées ne le sont jamais.</p>
 
         <h3>Ce que voient des serveurs extérieurs</h3>
 

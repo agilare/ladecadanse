@@ -13,9 +13,14 @@ class BotMonitoringCest
 
     /**
      * Le piège renvoie 204 sans contenu pour ne pas éveiller les soupçons des scrapers.
+     *
+     * Sur demande seulement : avec HONEYPOT_BLOCKING_ENABLED, ouvrir le piège ferait refuser
+     * l'adresse du poste de test à tous les tests suivants.
      */
     public function honeypotReturnsNoContent(SiteTester $I)
     {
+        $I->skipUnlessConfigured('LADECADANSE_TEST_HONEYPOT_OPEN');
+
         $I->amOnPage($this->honeypotPath);
         $I->seeResponseCodeIs(HttpCode::NO_CONTENT);
         $I->assertSame('', trim($I->grabPageSource()));

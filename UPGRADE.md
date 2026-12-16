@@ -4,7 +4,23 @@ Ce fichier liste les opérations à effectuer lors du passage à une nouvelle ve
 
 Les versions sont listées de la plus récente à la plus ancienne.
 
-## 3.14.0 (non publié)
+## 3.15.0 (non publié)
+
+### Base de données
+
+**`Version20261215000000` ajoute `bot_monitor.honeypot_at`**, la date du dernier passage d'une adresse par le lien piège. **À passer avant la mise en ligne du code** : sans la colonne, le piège n'enregistre plus rien et chaque page vue écrit un warning. Les adresses déjà piégées gardent `NULL` et ne sont donc pas refusées.
+
+### app/env.php
+
+| Constante | Rôle |
+| --- | --- |
+| `HONEYPOT_BLOCKING_ENABLED` | Refuser l'accès (403), quelques jours, aux adresses passées par le lien piège ; les personnes connectées ne le sont jamais. Suppose `BOT_MONITORING_ENABLED`. `false` par défaut, et absente vaut `false` |
+
+### Développement
+
+- **Suite `site`** — le test qui ouvre le piège (`BotMonitoringCest::honeypotReturnsNoContent`) ne tourne plus que si `LADECADANSE_TEST_HONEYPOT_OPEN` est renseignée dans `tests/.env`, et jamais contre une instance où le refus est activé
+
+## 3.14.0
 
 ### Base de données
 
@@ -54,7 +70,7 @@ Les pages passent sous `pages/` (#247) **sans changer d'adresse** : une réécri
 - **Développement** — une URL ne mène plus directement à son fichier : `/event/evenement.php` est `pages/event/evenement.php`. `php -S` ignorant le `.htaccess`, un worktree se sert désormais avec `php -S localhost:8000 -t . bin/router.php` ; sans le routeur, toutes les pages répondent 404
 - **Migrations** — `migrations.php` et `migrations-db.php` passent dans `resources/database/`. Doctrine ne les trouve plus seul : passer par `composer db:status`, `db:migrate`, `db:generate`, ou `composer db -- <commande>` pour les autres (`migrations:list`, `version … --delete`)
 
-## 3.13.0 (non publié)
+## 3.13.0
 
 ### Base de données
 
