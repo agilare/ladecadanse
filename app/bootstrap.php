@@ -171,6 +171,18 @@ $authenticator = new Authenticator(
 );
 $authenticator->restoreUserContext();
 
+// IP passée par le piège à scrapers il y a moins de BotMonitor::BLOCK_DAYS jours : 403 statique,
+// avant tout rendu et avant l'enregistrement des tâches de fin de requête (track() compris).
+// Après restoreUserContext() : une session vérifiée n'est jamais bloquée (adresses partagées).
+if (defined('HONEYPOT_BLOCKING_ENABLED') && HONEYPOT_BLOCKING_ENABLED && empty($_SESSION['logged'])
+    && (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->isBlocked()) {
+    http_response_code(403);
+    header('Content-Type: text/html; charset=utf-8');
+    header('X-Robots-Tag: noindex');
+    readfile(__DIR__ . '/../pages/misc/forbidden.html');
+    exit;
+}
+
 $tplEngine = new TemplateEngine(__DIR__ . "/../resources/templates/");
 
 $translator = new Translator(__DIR__ . '/../resources/messages.yml');

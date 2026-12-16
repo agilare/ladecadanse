@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- bots : addresses caught in the scraper trap can be refused for a few days, behind `HONEYPOT_BLOCKING_ENABLED` — see [UPGRADE.md](UPGRADE.md)
+
 ## [3.14.0] - 2026-12-13
 
 Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).

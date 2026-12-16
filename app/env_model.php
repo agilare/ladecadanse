@@ -116,6 +116,13 @@ define("DARKVISITORS_ACCESS_TOKEN", '');
 define("BOT_MONITORING_ENABLED", false);
 define("BOT_MONITORING_SUSPECT_THRESHOLD", 150); // seuil de hits pour "humains suspects" dans le dashboard
 
+// refus (403) des IP passées par le lien piège, pendant BotMonitor::BLOCK_DAYS jours ;
+// les personnes connectées ne sont jamais refusées. Le piège n'enregistre rien sans
+// BOT_MONITORING_ENABLED. Migration Version20261215000000 à passer avant d'activer.
+// Avec true, ne pas lancer le test qui ouvre le piège (LADECADANSE_TEST_HONEYPOT_OPEN, tests/.env) :
+// il ferait refuser l'adresse du poste à tous les tests suivants de la suite `site`.
+define("HONEYPOT_BLOCKING_ENABLED", false);
+
 // avertissement puis anonymisation des comptes sans connexion depuis trois ans
 // (librairies/InactiveAccountRetention.php + admin/inactive-accounts.php)
 //

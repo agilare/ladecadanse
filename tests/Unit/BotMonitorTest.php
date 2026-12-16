@@ -6,9 +6,14 @@ namespace Tests\Unit;
 
 use Codeception\Test\Unit;
 use Ladecadanse\BotMonitor;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use PDO;
+use PDOStatement;
 
 /**
- * Lecture d'un User-Agent, et genre d'une ligne de bot_monitor pour le tableau de bord.
+ * Lecture d'un User-Agent, genre d'une ligne de bot_monitor pour le tableau de bord, et refus
+ * des IP passées par le piège.
  */
 final class BotMonitorTest extends Unit
 {
@@ -100,6 +105,110 @@ final class BotMonitorTest extends Unit
         {
             $this->assertArrayHasKey(BotMonitor::familyKind($family), BotMonitor::KIND_LABELS);
         }
+    }
+
+    public function testBlockLastsExactlyBlockDays(): void
+    {
+        $limit = BotMonitor::BLOCK_DAYS * 86400;
+
+        $this->assertTrue(BotMonitor::isWithinBlock(0));
+        $this->assertTrue(BotMonitor::isWithinBlock($limit - 1));
+        $this->assertFalse(BotMonitor::isWithinBlock($limit));
+        // jamais piégée, ou piégée avant que la date ne soit enregistrée
+        $this->assertFalse(BotMonitor::isWithinBlock(null));
+    }
+
+    public function testRecentlyTrappedIpIsBlocked(): void
+    {
+        $this->assertTrue($this->monitorReturningAge('3600')->isBlocked());
+    }
+
+    public function testIpTrappedLongAgoIsServed(): void
+    {
+        $this->assertFalse($this->monitorReturningAge((string) (BotMonitor::BLOCK_DAYS * 86400 + 1))->isBlocked());
+    }
+
+    public function testIpWithoutTrapDateIsServed(): void
+    {
+        $this->assertFalse($this->monitorReturningAge(null)->isBlocked());
+    }
+
+    public function testUnknownIpIsServed(): void
+    {
+        $this->assertFalse($this->monitorReturningAge(false)->isBlocked());
+    }
+
+    public function testRequestWithoutValidIpIsServedWithoutQuery(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = 'pas une ip';
+        $pdo = $this->createMock(PDO::class);
+        $pdo->expects($this->never())->method('prepare');
+
+        $this->assertFalse((new BotMonitor($pdo))->isBlocked());
+    }
+
+    public function testDatabaseFailureServesThePageAndLogs(): void
+    {
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willThrowException(new \PDOException('Unknown column honeypot_at'));
+        $logs = new TestHandler();
+
+        $this->assertFalse((new BotMonitor($pdo, new Logger('test', [$logs])))->isBlocked());
+        $this->assertTrue($logs->hasWarningThatContains('isBlocked'));
+    }
+
+    public function testSearchEngineInTheTrapIsLogged(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)';
+        $logs = new TestHandler();
+
+        (new BotMonitor($this->pdoAcceptingWrites(), new Logger('test', [$logs])))->recordHoneypot();
+
+        $this->assertTrue($logs->hasWarningThatContains('Bing'));
+    }
+
+    public function testBrowserInTheTrapIsNotLogged(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = self::FIREFOX;
+        $logs = new TestHandler();
+
+        (new BotMonitor($this->pdoAcceptingWrites(), new Logger('test', [$logs])))->recordHoneypot();
+
+        $this->assertFalse($logs->hasWarningRecords());
+    }
+
+    protected function _before(): void
+    {
+        $_SERVER['REMOTE_ADDR'] = '192.0.2.10';
+    }
+
+    protected function _after(): void
+    {
+        unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT']);
+    }
+
+    /**
+     * BotMonitor dont la lecture rend l'âge donné, tel que PDO le rend : chaîne, null
+     * (honeypot_at vide) ou false (aucune ligne).
+     */
+    private function monitorReturningAge(string|false|null $age): BotMonitor
+    {
+        $stmt = $this->createStub(PDOStatement::class);
+        $stmt->method('fetchColumn')->willReturn($age);
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willReturn($stmt);
+
+        return new BotMonitor($pdo);
+    }
+
+    private function pdoAcceptingWrites(): PDO
+    {
+        $stmt = $this->createStub(PDOStatement::class);
+        $stmt->method('execute')->willReturn(true);
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willReturn($stmt);
+
+        return $pdo;
     }
 
     /** @return array<string, mixed> */

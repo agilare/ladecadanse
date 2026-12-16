@@ -21,6 +21,13 @@ class BotMonitor
     /** @var int durée de rétention (jours) des IP ayant déclenché le honeypot */
     public const RETENTION_DAYS_HONEYPOT = 365;
 
+    /**
+     * @var int durée (jours) du refus opposé à une IP après son passage par le piège
+     * (HONEYPOT_BLOCKING_ENABLED). Courte : une adresse partagée peut porter de vrais visiteurs,
+     * et un scraper qui revient après l'échéance se fait reprendre.
+     */
+    public const BLOCK_DAYS = 7;
+
     /** @var int la purge est tentée en moyenne une fois sur N appels à track() */
     public const PURGE_PROBABILITY = 500;
 
@@ -365,14 +372,57 @@ class BotMonitor
             $userAgent = mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, self::USER_AGENT_MAX_LENGTH);
 
             $stmt = $this->pdo->prepare(
-                "INSERT INTO bot_monitor (ip, user_agent, honeypot_triggered, first_seen)
-                VALUES (:ip, :ua, 1, NOW())
-                ON DUPLICATE KEY UPDATE honeypot_triggered = 1"
+                "INSERT INTO bot_monitor (ip, user_agent, honeypot_triggered, honeypot_at, first_seen)
+                VALUES (:ip, :ua, 1, NOW(), NOW())
+                ON DUPLICATE KEY UPDATE honeypot_triggered = 1, honeypot_at = NOW()"
             );
             $stmt->execute([':ip' => $ip, ':ua' => $userAgent]);
+
+            // un moteur de recherche n'a rien à faire dans le piège : robots.txt est sans doute
+            // mal réglé pour lui. Sans l'IP : les journaux du site n'en retiennent aucune (page de
+            // confidentialité) ; elle se lit dans bot_monitor, pour vérifier un User-Agent usurpé.
+            $family = self::detectBotFamily($userAgent);
+            if ($family !== null && self::familyKind($family) === self::KIND_SEARCH) {
+                $this->logger?->warning("BotMonitor : un robot $family est tombé dans le piège, robots.txt à vérifier");
+            }
         } catch (\Throwable $e) {
             $this->logger?->warning('BotMonitor::recordHoneypot a échoué : ' . $e->getMessage());
         }
+    }
+
+    /**
+     * L'IP courante est-elle passée par le piège il y a moins de BLOCK_DAYS jours ?
+     * Une seule lecture, sur la clé primaire. L'âge est calculé par la base, qui a daté
+     * le passage : pas de décalage possible entre son horloge et celle de PHP.
+     * En cas d'échec, l'IP est servie : le blocage ne doit jamais casser le site.
+     */
+    public function isBlocked(): bool
+    {
+        try {
+            $ip = self::getClientIp();
+            if ($ip === null) {
+                return false;
+            }
+
+            $stmt = $this->pdo->prepare('SELECT TIMESTAMPDIFF(SECOND, honeypot_at, NOW()) FROM bot_monitor WHERE ip = :ip');
+            $stmt->execute([':ip' => $ip]);
+            $age = $stmt->fetchColumn();
+
+            return self::isWithinBlock($age === false || $age === null ? null : (int) $age);
+        } catch (\Throwable $e) {
+            $this->logger?->warning('BotMonitor::isBlocked a échoué : ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Un passage par le piège vieux de $ageSeconds secondes bloque-t-il encore ?
+     * null : jamais piégée, ou avant que la date ne soit enregistrée.
+     */
+    public static function isWithinBlock(?int $ageSeconds): bool
+    {
+        return $ageSeconds !== null && $ageSeconds < self::BLOCK_DAYS * 86400;
     }
 
     /**
