@@ -2,6 +2,8 @@
 
 require_once("../../app/bootstrap.php");
 
+use Ladecadanse\EventSourceOwner;
+use Ladecadanse\EventSourceRepository;
 use Ladecadanse\HtmlShrink;
 use Ladecadanse\Organisateur;
 use Ladecadanse\Utils\ImageDriver2;
@@ -61,6 +63,12 @@ $show_admin_notes = $authorization->isPersonneAdmin($_SESSION);
 $show_monthly_counts = $authorization->isPersonneEditor($_SESSION);
 $months_keys = $show_monthly_counts ? MonthlyAddedEvents::monthKeys() : [];
 $orgas_monthly_counts = $show_monthly_counts ? MonthlyAddedEvents::forOrganisateurs() : [];
+
+// sources des événements (#313) : pour l'équipe éditoriale, qui saisit les événements qu'on y trouve
+$show_event_sources = $authorization->isPersonneEditor($_SESSION);
+$orgas_event_sources = $show_event_sources
+    ? (new EventSourceRepository($connectorPdo->getPDO()))->findForOwners(EventSourceOwner::Organisateur, array_map('intval', array_column($orgas_page_current, 'idOrganisateur')))
+    : [];
 
 $page_titre = "Organisateurs d'événements culturels à Genève et Vaud : associations, labels, collectifs";
 $page_description = "";
@@ -122,6 +130,7 @@ include("../_header.inc.php");
                     <tr>
                         <th colspan="2"></th>
                         <?php if ($show_admin_notes) : ?><th class="admin-note">Note</th><?php endif; ?>
+                        <?php if ($show_event_sources) : ?><th class="event-sources">Sources</th><?php endif; ?>
                         <?php if ($show_monthly_counts) : ?><?= HtmlShrink::getMonthlyCountsHeaderCells($months_keys) ?><?php endif; ?>
                         <th class="td-align-center"><i class="fa fa-calendar-o" aria-label="Nombre d'événements agendés" title="Nombre d'événements agendés"></i></th>
                     </tr>
@@ -144,6 +153,7 @@ include("../_header.inc.php");
                         </td>
 
                         <?php if ($show_admin_notes) : ?><?= HtmlShrink::getAdminNoteCell($orga['admin_note'] ?? null) ?><?php endif; ?>
+                        <?php if ($show_event_sources) : ?><?= HtmlShrink::getEventSourcesCell($orgas_event_sources[(int) $orga['idOrganisateur']] ?? []) ?><?php endif; ?>
                         <?php if ($show_monthly_counts) : ?><?= HtmlShrink::getMonthlyCountsCells($orgas_monthly_counts[$orga['idOrganisateur']] ?? [], $months_keys) ?><?php endif; ?>
                         <td class="td-align-center<?php if (!empty($orgas_even[$orga['idOrganisateur']][0]['has_today_event']) ) { echo " ici"; } ?>">
 

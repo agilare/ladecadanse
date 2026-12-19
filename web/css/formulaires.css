@@ -78,12 +78,16 @@ form#ajouter_editer
 	}
 
 	/*
-	 * Sources des événements (#313), dans le fieldset « Admin » des fiches : deux niveaux de
-	 * fieldset qui, comme le groupe de radios, ne rouvrent pas de cadre — leurs libellés
-	 * restent ainsi dans la colonne de ceux du fieldset qui les contient. min-width:0 : un
-	 * fieldset ne rétrécit pas sous son contenu sans lui, et débordait de l'écran mobile.
+	 * Sources des événements (#313) : un fieldset par source dans celui du bloc, qui, comme
+	 * le groupe de radios, ne rouvre pas de cadre — ses libellés restent ainsi dans la
+	 * colonne de ceux du bloc. min-width:0 : un fieldset ne rétrécit pas sous son contenu
+	 * sans lui, et débordait de l'écran mobile.
 	 */
-	form#ajouter_editer fieldset.event-sources,
+	form#ajouter_editer fieldset.event-sources
+	{
+		min-width:0;
+	}
+
 	form#ajouter_editer fieldset.event-source
 	{
 		min-width:0;
@@ -91,6 +95,11 @@ form#ajouter_editer
 		padding:0;
 		background:none;
 		border-radius:0;
+	}
+
+	form#ajouter_editer fieldset.event-source input.event-source-priority
+	{
+		width:4em;
 	}
 
 	@media screen and (max-width: 799.98px)

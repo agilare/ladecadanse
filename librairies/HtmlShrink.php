@@ -9,6 +9,7 @@ namespace Ladecadanse;
 use Ladecadanse\Stats\MonthlyAddedEvents;
 use Ladecadanse\Utils\DateHelper;
 use Ladecadanse\Utils\Text;
+use Ladecadanse\Utils\WebLink;
 
 class HtmlShrink
 {
@@ -465,6 +466,51 @@ class HtmlShrink
             . '<i class="fa fa-info-circle" aria-hidden="true"></i>'
             . '<span class="tooltiptext">' . nl2br(sanitizeForHtml($note)) . '</span>'
             . '</span></td>';
+    }
+
+    /**
+     * Cellule « Sources » des listes de lieux et d'organisateurs (#313), pour l'équipe
+     * éditoriale : où l'entité publie son agenda, la source principale d'abord.
+     *
+     * Une page web se rend comme les liens de la description des événements (WebLink : icône
+     * de la plateforme, libellé court, nouvel onglet). WebLink ne connaît que http et https, et
+     * ferait d'un flux « webcal:// » un « https://webcal:// » : le flux garde son adresse, sous
+     * le nom de son hôte. La note éventuelle s'ouvre dans une infobulle, au survol, au toucher
+     * et au clavier (.tooltip-texte, comme la note d'administration).
+     *
+     * @param list<array{url: string, note: string|null}> $sources
+     */
+    public static function getEventSourcesCell(array $sources): string
+    {
+        $html = '';
+
+        foreach ($sources as $source) {
+            $url = $source['url'];
+
+            if (preg_match('#^https?://#i', $url) === 1) {
+                $link = WebLink::html($url, iconeParDefaut: 'fa-globe');
+            } elseif (preg_match('#^webcals?://#i', $url) === 1) {
+                $label = (string) parse_url($url, PHP_URL_HOST);
+                $link = '<i class="fa fa-calendar" aria-hidden="true"></i>&nbsp;'
+                    . '<a href="' . sanitizeForHtml($url) . '" title="' . sanitizeForHtml($url) . '" rel="external" target="_blank">'
+                    . sanitizeForHtml($label !== '' ? $label : $url) . '</a>';
+            } else {
+                // le formulaire n'enregistre que les schémas ci-dessus : rien d'autre ne devient un lien
+                $link = sanitizeForHtml($url);
+            }
+
+            $note = trim((string) $source['note']);
+            if ($note !== '') {
+                $link .= ' <span class="tooltip tooltip-texte" tabindex="0">'
+                    . '<span aria-hidden="true">ℹ️</span>'
+                    . '<span class="tooltiptext">' . sanitizeForHtml($note) . '</span>'
+                    . '</span>';
+            }
+
+            $html .= '<div class="event-source-link">' . $link . '</div>';
+        }
+
+        return '<td class="event-sources">' . $html . '</td>';
     }
 
     /**

@@ -2,7 +2,7 @@
 /**
  * Le bloc « Sources des événements » des formulaires de lieu et d'organisateur (#313) : où
  * l'entité publie son agenda, pour qui saisit ses événements à sa place. Données internes,
- * réservées aux admins : à n'inclure que sous `$current_user->canEditAdminFields`.
+ * réservées à l'équipe éditoriale : à n'inclure que sous `$current_user->canEditEditorFields`.
  *
  * Une ligne par source enregistrée, puis une ligne vide pour en ajouter une ; d'autres
  * s'ajoutent en enregistrant, la page n'a pas de JavaScript pour en créer à la volée.
@@ -17,13 +17,14 @@ use Ladecadanse\EventSourcePlatform;
 
 $event_source_rows = $event_sources_form->getEventSources()->rows();
 // la ligne d'ajout, toujours offerte
-$event_source_rows[] = ['id' => 0, 'url' => '', 'platform' => '', 'note' => '', 'delete' => false, 'last_checked_at' => null];
+$event_source_rows[] = ['id' => 0, 'priority' => '', 'url' => '', 'platform' => '', 'note' => '', 'delete' => false, 'last_checked_at' => null];
 ?>
 
 <fieldset class="event-sources">
     <legend>Sources des événements</legend>
 
-    <div class="guideChamp">Où cette entité publie son agenda (site, Facebook, OpenAgenda, flux iCal…), pour saisir ses événements à sa place. Jamais affiché aux visiteurs</div>
+    <div class="guideChamp">Où cette entité publie son agenda (site, Facebook, OpenAgenda, flux iCal…), pour saisir ses événements à sa place. Jamais affiché aux visiteurs.<br>
+        Ordre : 1 pour la source principale, 2 pour la suivante… Laissé vide, la source passe après les autres</div>
 
     <?php foreach ($event_source_rows as $i => $source) :
         $prefix = "event_sources[$i]";
@@ -43,6 +44,12 @@ $event_source_rows[] = ['id' => 0, 'url' => '', 'platform' => '', 'note' => '', 
             <label for="<?= $id_prefix ?>_url">Adresse</label>
             <input type="text" inputmode="url" name="<?= $prefix ?>[url]" id="<?= $id_prefix ?>_url" size="50" maxlength="<?= EventSourceForm::URL_MAX ?>" value="<?= sanitizeForHtml($source['url']) ?>" />
             <?= $event_sources_form->getHtmlErreur(EventSourceForm::fieldName($i, 'url')) ?>
+        </p>
+
+        <p>
+            <label for="<?= $id_prefix ?>_priority">Ordre</label>
+            <input type="number" name="<?= $prefix ?>[priority]" id="<?= $id_prefix ?>_priority" class="event-source-priority" min="<?= EventSourceForm::PRIORITY_MIN ?>" max="<?= EventSourceForm::PRIORITY_MAX ?>" step="1" value="<?= sanitizeForHtml($source['priority']) ?>" />
+            <?= $event_sources_form->getHtmlErreur(EventSourceForm::fieldName($i, 'priority')) ?>
         </p>
 
         <p>

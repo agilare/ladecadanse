@@ -322,12 +322,14 @@ include("../_header.inc.php");
             <?= $lieu_form->getHtmlErreur("admin_note") ?>
         </p>
         <div class="guideChamp">Texte brut, que seuls les administrateurs voient : dans la liste des lieux et sur la fiche</div>
+    </fieldset>
+    <?php endif; ?>
 
+    <?php if ($current_user->canEditEditorFields) : ?>
         <?php
         $event_sources_form = $lieu_form;
         include("../_event_sources_fields.inc.php");
         ?>
-    </fieldset>
     <?php endif; ?>
 
     <p class="piedForm">
