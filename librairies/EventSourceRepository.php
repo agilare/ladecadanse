@@ -9,7 +9,7 @@ use PDO;
 /**
  * Accès à la table `event_source` : où chaque lieu ou organisateur publie ses événements (#313).
  *
- * Données internes, réservées aux admins : c'est aux pages de le vérifier, le dépôt ne connaît
+ * Données internes, réservées à l'équipe éditoriale : c'est aux pages de le vérifier, le dépôt ne connaît
  * pas l'utilisateur. Il ne valide rien non plus (longueur, forme de l'URL) : la saisie passe par
  * le formulaire, qui le fait.
  *
@@ -18,6 +18,7 @@ use PDO;
  *
  * @phpstan-type EventSourceRow array{
  *     id: int,
+ *     priority: int,
  *     url: string,
  *     platform: EventSourcePlatform,
  *     note: string|null,
@@ -26,6 +27,7 @@ use PDO;
  * }
  * @phpstan-type EventSourceToCheckRow array{
  *     id: int,
+ *     priority: int,
  *     url: string,
  *     platform: EventSourcePlatform,
  *     note: string|null,
@@ -46,23 +48,44 @@ class EventSourceRepository
     {
     }
 
+    /** Ordre des sources d'une entité : la principale d'abord, l'id départage un même rang. */
+    private const string PRIORITY_ORDER = 'priority, id';
+
     /**
-     * @return list<EventSourceRow> dans l'ordre de saisie
+     * @return list<EventSourceRow> la principale d'abord
      */
     public function findFor(EventSourceOwner $owner, int $ownerId): array
     {
+        return $this->findForOwners($owner, [$ownerId])[$ownerId] ?? [];
+    }
+
+    /**
+     * Les sources de plusieurs entités en une requête, pour une liste de fiches.
+     *
+     * @param list<int> $ownerIds
+     * @return array<int, list<EventSourceRow>> par id d'entité, la principale d'abord ; une
+     *                                          entité sans source n'a pas de clé
+     */
+    public function findForOwners(EventSourceOwner $owner, array $ownerIds): array
+    {
+        if ($ownerIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ownerIds), '?'));
         $stmt = $this->pdo->prepare(
-            "SELECT id, url, platform, note, last_checked_at, created
+            "SELECT {$owner->value} AS owner_id, id, priority, url, platform, note, last_checked_at, created
              FROM event_source
-             WHERE {$owner->value} = :owner_id
-             ORDER BY id"
+             WHERE {$owner->value} IN ($placeholders)
+             ORDER BY " . self::PRIORITY_ORDER
         );
-        $stmt->execute([':owner_id' => $ownerId]);
+        $stmt->execute(array_map('intval', $ownerIds));
 
         $rows = [];
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $rows[] = [
+            $rows[(int) $row['owner_id']][] = [
                 'id' => (int) $row['id'],
+                'priority' => (int) $row['priority'],
                 'url' => (string) $row['url'],
                 'platform' => self::platform($row['platform']),
                 'note' => $row['note'] === null ? null : (string) $row['note'],
@@ -77,14 +100,15 @@ class EventSourceRepository
     /**
      * @return int l'id de la source créée
      */
-    public function add(EventSourceOwner $owner, int $ownerId, string $url, EventSourcePlatform $platform, ?string $note): int
+    public function add(EventSourceOwner $owner, int $ownerId, int $priority, string $url, EventSourcePlatform $platform, ?string $note): int
     {
         $stmt = $this->pdo->prepare(
-            "INSERT INTO event_source ({$owner->value}, url, platform, note)
-             VALUES (:owner_id, :url, :platform, :note)"
+            "INSERT INTO event_source ({$owner->value}, priority, url, platform, note)
+             VALUES (:owner_id, :priority, :url, :platform, :note)"
         );
         $stmt->execute([
             ':owner_id' => $ownerId,
+            ':priority' => $priority,
             ':url' => $url,
             ':platform' => $platform->value,
             ':note' => $note,
@@ -98,14 +122,15 @@ class EventSourceRepository
      *
      * @return bool false si la source n'existe pas ou n'appartient pas à ce propriétaire
      */
-    public function update(EventSourceOwner $owner, int $ownerId, int $id, string $url, EventSourcePlatform $platform, ?string $note): bool
+    public function update(EventSourceOwner $owner, int $ownerId, int $id, int $priority, string $url, EventSourcePlatform $platform, ?string $note): bool
     {
         $stmt = $this->pdo->prepare(
             "UPDATE event_source
-             SET url = :url, platform = :platform, note = :note
+             SET priority = :priority, url = :url, platform = :platform, note = :note
              WHERE id = :id AND {$owner->value} = :owner_id"
         );
         $stmt->execute([
+            ':priority' => $priority,
             ':url' => $url,
             ':platform' => $platform->value,
             ':note' => $note,
@@ -143,7 +168,7 @@ class EventSourceRepository
     public function findToCheck(): array
     {
         $stmt = $this->pdo->query(
-            "SELECT es.id, es.url, es.platform, es.note, es.last_checked_at,
+            "SELECT es.id, es.priority, es.url, es.platform, es.note, es.last_checked_at,
                     es.lieu_id, es.organisateur_id,
                     COALESCE(l.nom, o.nom) AS owner_name,
                     COALESCE(l.statut, o.statut) AS owner_status,
@@ -167,6 +192,7 @@ class EventSourceRepository
             $isLieu = $row['lieu_id'] !== null;
             $rows[] = [
                 'id' => (int) $row['id'],
+                'priority' => (int) $row['priority'],
                 'url' => (string) $row['url'],
                 'platform' => self::platform($row['platform']),
                 'note' => $row['note'] === null ? null : (string) $row['note'],

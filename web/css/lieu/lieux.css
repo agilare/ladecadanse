@@ -228,3 +228,25 @@ table#derniers_lieux td.mois .mois-an-passe
         display:none;
     }
 }
+/*
+ * Sources des événements (#313, équipe éditoriale) — voir HtmlShrink::getEventSourcesCell() :
+ * une source par ligne, la principale d'abord, la note dans l'infobulle de ℹ️.
+ */
+table#derniers_lieux th.event-sources,
+table#derniers_lieux td.event-sources
+{
+    width:14em;
+    font-size:0.8em;
+    text-align:left;
+}
+
+table#derniers_lieux td.event-sources
+{
+    line-height:1.3em;
+    overflow-wrap:anywhere;
+}
+
+table#derniers_lieux td.event-sources .event-source-link + .event-source-link
+{
+    margin-top:0.3em;
+}

@@ -17,10 +17,13 @@ use Ladecadanse\Utils\DateHelper;
  *
  * La date du dernier événement paru de l'entité signale celles qui ne publient plus rien chez
  * nous. Un bouton par ligne date la consultation ; les sources se saisissent dans le
- * formulaire de la fiche, bloc « Admin ».
+ * formulaire de la fiche, bloc « Sources des événements ».
+ *
+ * Ouverte à l'équipe éditoriale (AUTHOR et au-dessus) : ce sont les auteurs qui saisissent
+ * les événements repris de ces sources.
  */
 
-if (!$authorization->checkGroup(UserLevel::ADMIN))
+if (!$authorization->checkGroup(UserLevel::AUTHOR))
 {
     header($_SERVER["SERVER_PROTOCOL"] . " 403 Forbidden");
     header("Location: /user/login.php");
@@ -87,7 +90,7 @@ require_once '../_header.inc.php';
         }
         ?>
 
-        <p>Où chaque lieu ou organisateur publie son agenda, pour saisir ses événements à sa place. Les sources jamais consultées viennent en premier, puis de la plus anciennement consultée à la plus récente. Elles s’ajoutent dans le formulaire de la fiche, bloc «&nbsp;Admin&nbsp;».</p>
+        <p>Où chaque lieu ou organisateur publie son agenda, pour saisir ses événements à sa place. Les sources jamais consultées viennent en premier, puis de la plus anciennement consultée à la plus récente. Elles s’ajoutent dans le formulaire de la fiche, bloc «&nbsp;Sources des événements&nbsp;».</p>
 
         <p>Un dernier événement en <span class="event-source-quiet">rouge</span> est vieux de plus de <?= EVENT_SOURCES_QUIET_MONTHS ?>&nbsp;mois, ou absent&nbsp;: l’entité ne publie peut-être plus rien.</p>
 
@@ -127,7 +130,7 @@ require_once '../_header.inc.php';
                                 <?php else : ?>
                                     <?= sanitizeForHtml($source['url']) ?>
                                 <?php endif; ?>
-                                <span class="event-source-detail"><?= sanitizeForHtml($source['platform']->label()) ?></span>
+                                <span class="event-source-detail"><?= sanitizeForHtml($source['platform']->label()) ?><?= $source['priority'] === 1 ? ' · principale' : '' ?></span>
                             </td>
                             <td class="tdleft"><?= sanitizeForHtml((string) $source['note']) ?></td>
                             <td<?= $is_quiet ? ' class="event-source-quiet"' : '' ?>>

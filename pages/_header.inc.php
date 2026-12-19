@@ -273,6 +273,10 @@ $page_titre_complet = sanitizeForHtml($page_titre) . " - La décadanse";
                                         <a href="/admin/bots.php" title="Monitoring des bots" <?php if (strstr((string) $_SERVER['PHP_SELF'], "admin/bots.php")) : ?>class="ici"<?php endif; ?>><i class="fa fa-bug" aria-hidden="true"></i></a>
                                     <?php endif; ?>
 
+                                    <?php if ($_SESSION['Sgroupe'] <= UserLevel::AUTHOR) : ?>
+                                        <a href="/admin/event-sources.php" aria-label="Sources des événements" title="Sources des événements" <?php if (strstr((string) $_SERVER['PHP_SELF'], "admin/event-sources.php")) : ?>class="ici"<?php endif; ?>><i class="fa fa-rss" aria-hidden="true"></i></a>
+                                    <?php endif; ?>
+
                                     <?php /* L'icône est aria-hidden : sans nom accessible, le lien
                                              n'était annoncé que par son url, et le title venait du
                                              nom d'utilisateur — vide pour qui n'en a pas. */ ?>

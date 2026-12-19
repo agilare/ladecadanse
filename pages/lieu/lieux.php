@@ -2,6 +2,8 @@
 
 require_once("../../app/bootstrap.php");
 
+use Ladecadanse\EventSourceOwner;
+use Ladecadanse\EventSourceRepository;
 use Ladecadanse\HtmlShrink;
 use Ladecadanse\Lieu;
 use Ladecadanse\Utils\ImageDriver2;
@@ -120,6 +122,12 @@ $show_monthly_counts = $authorization->isPersonneEditor($_SESSION);
 $months_keys = $show_monthly_counts ? MonthlyAddedEvents::monthKeys() : [];
 $lieux_monthly_counts = $show_monthly_counts ? MonthlyAddedEvents::forLieux() : [];
 
+// sources des événements (#313) : pour l'équipe éditoriale, qui saisit les événements qu'on y trouve
+$show_event_sources = $authorization->isPersonneEditor($_SESSION);
+$lieux_event_sources = $show_event_sources
+    ? (new EventSourceRepository($connectorPdo->getPDO()))->findForOwners(EventSourceOwner::Lieu, array_map('intval', array_column($lieux_page_current, 'idLieu')))
+    : [];
+
 $page_titre = "Lieux de sorties à ".$glo_regions[$_SESSION['region']]." : bistrots, salles, bars, restaurants, cinémas, théâtres, galeries, boutiques, musées...";
 include("../_header.inc.php");
 ?>
@@ -185,6 +193,7 @@ include("../_header.inc.php");
                         <th colspan="3"></th>
                         <th class="td-align-center"><i class="fa fa-comment-o" aria-hidden="true"></i></th>
                         <?php if ($show_admin_notes) : ?><th class="admin-note">Note</th><?php endif; ?>
+                        <?php if ($show_event_sources) : ?><th class="event-sources">Sources</th><?php endif; ?>
                         <?php if ($show_monthly_counts) : ?><?= HtmlShrink::getMonthlyCountsHeaderCells($months_keys) ?><?php endif; ?>
                         <th class="td-align-center"><i class="fa fa-calendar-o" aria-label="Nombre d'événements agendés" title="Nombre d'événements agendés"></i></th>
                     </tr>
@@ -223,6 +232,7 @@ include("../_header.inc.php");
                             <?php endif; ?>
                         </td>
                         <?php if ($show_admin_notes) : ?><?= HtmlShrink::getAdminNoteCell($lieu['admin_note'] ?? null) ?><?php endif; ?>
+                        <?php if ($show_event_sources) : ?><?= HtmlShrink::getEventSourcesCell($lieux_event_sources[(int) $lieu['idLieu']] ?? []) ?><?php endif; ?>
                         <?php if ($show_monthly_counts) : ?><?= HtmlShrink::getMonthlyCountsCells($lieux_monthly_counts[$lieu['idLieu']] ?? [], $months_keys) ?><?php endif; ?>
                         <td class="td-align-center<?php if (!empty($lieux_even[$lieu['idLieu']][0]['has_today_event']) ) { echo " ici"; } ?>">
 

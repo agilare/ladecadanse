@@ -29,7 +29,7 @@ enum EventSourcePlatform: string
 
     /**
      * Devine la plateforme d'après l'URL saisie. Rien qu'une lecture de l'adresse, sans requête
-     * réseau : l'admin corrige dans le formulaire si la règle se trompe.
+     * réseau : l'équipe corrige dans le formulaire si la règle se trompe.
      *
      * Le flux iCal se reconnaît avant l'hôte : un `.ics` servi par un site reste un flux.
      *

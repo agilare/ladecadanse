@@ -70,6 +70,10 @@ final class EventSourceFormTest extends Unit
             'mailto'             => [['url' => 'mailto:info@example.ch'], 'url'],
             'adresse trop longue' => [['url' => 'https://a.ch/' . str_repeat('x', 250)], 'url'],
             'plateforme forgée'  => [['url' => 'https://a.ch', 'platform' => 'myspace'], 'platform'],
+            'ordre nul'          => [['url' => 'https://a.ch', 'priority' => '0'], 'priority'],
+            'ordre hors colonne' => [['url' => 'https://a.ch', 'priority' => '256'], 'priority'],
+            'ordre décimal'      => [['url' => 'https://a.ch', 'priority' => '1.5'], 'priority'],
+            'ordre négatif'      => [['url' => 'https://a.ch', 'priority' => '-1'], 'priority'],
             'note trop longue'   => [['url' => 'https://a.ch', 'note' => str_repeat('é', 256)], 'note'],
         ];
     }
@@ -78,8 +82,8 @@ final class EventSourceFormTest extends Unit
     {
         $form = new EventSourceForm();
         $form->readPosted([
-            ['url' => 'www.usine.ch/agenda'],
-            ['url' => 'webcal://example.ch/agenda', 'platform' => 'ical'],
+            ['url' => 'www.usine.ch/agenda', 'priority' => '255'],
+            ['url' => 'webcal://example.ch/agenda', 'platform' => 'ical', 'priority' => ' 1 '],
             ['id' => '7', 'url' => '', 'delete' => '1'],
         ]);
         $verif = new Validateur();
@@ -92,32 +96,53 @@ final class EventSourceFormTest extends Unit
     {
         $form = new EventSourceForm();
         $form->readPosted([
-            ['id' => '3', 'url' => 'https://www.facebook.com/usine', 'platform' => 'facebook', 'note' => 'n'],
-            ['id' => '4', 'url' => 'https://x.ch', 'delete' => '1'],
+            ['id' => '3', 'priority' => '2', 'url' => 'https://www.facebook.com/usine', 'platform' => 'facebook', 'note' => 'n'],
+            // le rang d'une source supprimée ne compte pas pour placer les autres
+            ['id' => '4', 'priority' => '9', 'url' => 'https://x.ch', 'delete' => '1'],
             ['url' => 'www.usine.ch/agenda', 'platform' => '', 'note' => ''],
-            ['url' => 'https://www.facebook.com/usine/events', 'platform' => 'website'],
+            ['url' => 'https://www.facebook.com/usine/events', 'platform' => 'website', 'priority' => '1'],
         ]);
 
         $repository = $this->createMock(EventSourceRepository::class);
         $repository->expects($this->once())->method('update')
-            ->with(EventSourceOwner::Lieu, 12, 3, 'https://www.facebook.com/usine', EventSourcePlatform::Facebook, 'n');
+            ->with(EventSourceOwner::Lieu, 12, 3, 2, 'https://www.facebook.com/usine', EventSourcePlatform::Facebook, 'n');
         $repository->expects($this->once())->method('delete')
             ->with(EventSourceOwner::Lieu, 12, 4);
 
         $added = [];
         $repository->expects($this->exactly(2))->method('add')
-            ->willReturnCallback(function (EventSourceOwner $owner, int $ownerId, string $url, EventSourcePlatform $platform, ?string $note) use (&$added): int {
-                $added[] = [$owner, $ownerId, $url, $platform, $note];
+            ->willReturnCallback(function (EventSourceOwner $owner, int $ownerId, int $priority, string $url, EventSourcePlatform $platform, ?string $note) use (&$added): int {
+                $added[] = [$owner, $ownerId, $priority, $url, $platform, $note];
                 return 1;
             });
 
         $form->save($repository, EventSourceOwner::Lieu, 12);
 
         $this->assertSame([
-            // sans schéma : complétée en https, plateforme déduite, note vide écrite NULL
-            [EventSourceOwner::Lieu, 12, 'https://www.usine.ch/agenda', EventSourcePlatform::Website, null],
+            // sans schéma : complétée en https, plateforme déduite, note vide écrite NULL ;
+            // sans ordre : après le plus grand saisi
+            [EventSourceOwner::Lieu, 12, 3, 'https://www.usine.ch/agenda', EventSourcePlatform::Website, null],
             // la plateforme choisie l'emporte sur celle que l'adresse suggère
-            [EventSourceOwner::Lieu, 12, 'https://www.facebook.com/usine/events', EventSourcePlatform::Website, null],
+            [EventSourceOwner::Lieu, 12, 1, 'https://www.facebook.com/usine/events', EventSourcePlatform::Website, null],
         ], $added);
+    }
+
+    /** Plusieurs lignes sans ordre se suivent, dans l'ordre du formulaire. */
+    public function testRowsWithoutPriorityFollowEachOther(): void
+    {
+        $form = new EventSourceForm();
+        $form->readPosted([['url' => 'https://a.ch'], ['url' => 'https://b.ch']]);
+
+        $priorities = [];
+        $repository = $this->createMock(EventSourceRepository::class);
+        $repository->method('add')
+            ->willReturnCallback(function (EventSourceOwner $owner, int $ownerId, int $priority) use (&$priorities): int {
+                $priorities[] = $priority;
+                return 1;
+            });
+
+        $form->save($repository, EventSourceOwner::Organisateur, 5);
+
+        $this->assertSame([1, 2], $priorities);
     }
 }

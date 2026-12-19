@@ -36,7 +36,7 @@ abstract class FicheEdition extends Edition
     /** Identifiant de la fiche en cours d'édition ; 0 tant qu'elle n'est pas enregistrée. */
     protected int $recordId = 0;
 
-    /** Le bloc « Sources des événements », réservé aux admins (#313). */
+    /** Le bloc « Sources des événements », réservé à l'équipe éditoriale (#313). */
     protected EventSourceForm $eventSources;
 
     /** Créé au premier besoin : un formulaire sans sources à lire ni écrire n'en a pas l'usage. */
@@ -229,7 +229,7 @@ abstract class FicheEdition extends Edition
         $this->valeurs['admin_note'] = $this->adminNoteToWrite();
         $this->fillEditorsFieldsValuesIfNotAllowed();
 
-        // Hors admin, le POST n'est pas lu : les sources enregistrées restent telles quelles
+        // Hors équipe éditoriale, le POST n'est pas lu : les sources enregistrées restent telles quelles
         $sourcesOwner = $this->eventSourcesOwnerIfAllowed();
         if ($sourcesOwner !== null)
         {
@@ -330,7 +330,7 @@ abstract class FicheEdition extends Edition
         return $this->storedValues['nom'] ?? '';
     }
 
-    /** Le bloc « Sources des événements », pour la vue ; vide hors admin. */
+    /** Le bloc « Sources des événements », pour la vue ; vide hors équipe éditoriale. */
     public function getEventSources(): EventSourceForm
     {
         return $this->eventSources;
@@ -414,10 +414,13 @@ abstract class FicheEdition extends Edition
         $this->imagesMarkedForDeletion = (isset($postGlobal['supprimer']) && is_array($postGlobal['supprimer'])) ? $postGlobal['supprimer'] : [];
     }
 
-    /** Le propriétaire des sources, si la fiche en a et que l'utilisateur est admin ; null sinon. */
+    /**
+     * Le propriétaire des sources, si la fiche en a et que l'utilisateur fait partie de
+     * l'équipe éditoriale (AUTHOR ou au-dessus) ; null sinon.
+     */
     private function eventSourcesOwnerIfAllowed(): ?EventSourceOwner
     {
-        return $this->currentUser->canEditAdminFields ? $this->eventSourceOwner() : null;
+        return $this->currentUser->canEditEditorFields ? $this->eventSourceOwner() : null;
     }
 
     private function eventSourceRepository(): EventSourceRepository

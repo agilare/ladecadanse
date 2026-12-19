@@ -10,21 +10,29 @@ use Ladecadanse\Utils\Validateur;
  * Le bloc « Sources des événements » des formulaires de lieu et d'organisateur (#313) :
  * les lignes affichées, lues dans le POST, validées puis enregistrées.
  *
- * Réservé aux admins : FicheEdition ne l'appelle que pour eux.
+ * Réservé à l'équipe éditoriale : FicheEdition ne l'appelle que pour elle.
  *
  * Chaque ligne existante est modifiée ou supprimée par son id, jamais toutes effacées puis
  * réinsérées : `last_checked_at` survit ainsi à l'enregistrement de la fiche.
  *
- * Champs postés : `event_sources[n][id|url|platform|note|delete]`. Une ligne sans id est un
- * ajout ; vide, elle est ignorée.
+ * Champs postés : `event_sources[n][id|priority|url|platform|note|delete]`. Une ligne sans id
+ * est un ajout ; vide, elle est ignorée.
  *
- * @phpstan-type FormRow array{id: int, url: string, platform: string, note: string, delete: bool, last_checked_at: string|null}
+ * L'ordre (`priority`) : 1 pour la source principale, 2 pour la suivante… Laissé vide, la
+ * source passe après les autres. Deux sources de même rang restent permises : l'id les
+ * départage, et refuser l'enregistrement de toute la fiche pour un ex aequo serait cher payé.
+ *
+ * @phpstan-type FormRow array{id: int, priority: string, url: string, platform: string, note: string, delete: bool, last_checked_at: string|null}
  */
 final class EventSourceForm
 {
     /** Longueurs des colonnes `event_source.url` et `note`. */
     public const int URL_MAX = 255;
     public const int NOTE_MAX = 255;
+
+    /** Bornes de `event_source.priority`, un tinyint non signé. */
+    public const int PRIORITY_MIN = 1;
+    public const int PRIORITY_MAX = 255;
 
     /** Schémas acceptés : une page web, ou un flux iCal. */
     private const array SCHEMES = ['http', 'https', 'webcal', 'webcals'];
@@ -35,7 +43,7 @@ final class EventSourceForm
     /**
      * Les sources enregistrées, au premier affichage du formulaire.
      *
-     * @param list<array{id: int, url: string, platform: EventSourcePlatform, note: string|null, last_checked_at: string|null}> $stored
+     * @param list<array{id: int, priority: int, url: string, platform: EventSourcePlatform, note: string|null, last_checked_at: string|null}> $stored
      */
     public function load(array $stored): void
     {
@@ -43,6 +51,7 @@ final class EventSourceForm
         foreach ($stored as $source) {
             $this->rows[] = [
                 'id' => $source['id'],
+                'priority' => (string) $source['priority'],
                 'url' => $source['url'],
                 'platform' => $source['platform']->value,
                 'note' => $source['note'] ?? '',
@@ -78,6 +87,7 @@ final class EventSourceForm
 
             $this->rows[] = [
                 'id' => max(0, $id),
+                'priority' => trim(self::scalar($row['priority'] ?? '')),
                 'url' => $url,
                 'platform' => trim(self::scalar($row['platform'] ?? '')),
                 'note' => $note,
@@ -112,6 +122,11 @@ final class EventSourceForm
                 $valid = false;
             }
 
+            if ($row['priority'] !== '' && self::priority($row['priority']) === null) {
+                $verif->setErreur(self::fieldName($index, 'priority'), 'Un nombre entier de ' . self::PRIORITY_MIN . ' à ' . self::PRIORITY_MAX);
+                $valid = false;
+            }
+
             if ($row['platform'] !== '' && EventSourcePlatform::tryFrom($row['platform']) === null) {
                 $verif->setErreur(self::fieldName($index, 'platform'), "Cette plateforme n'existe pas");
                 $valid = false;
@@ -129,23 +144,29 @@ final class EventSourceForm
     /**
      * À n'appeler qu'après validate() et l'enregistrement de la fiche : un ajout a besoin de
      * son id. Une ligne dont l'id n'appartient pas à cette fiche est ignorée par le dépôt.
+     *
+     * Une ligne sans ordre prend le rang qui suit le plus grand saisi, dans l'ordre des lignes.
      */
     public function save(EventSourceRepository $repository, EventSourceOwner $owner, int $ownerId): void
     {
+        $kept = array_filter($this->rows, static fn (array $row): bool => !$row['delete']);
+        $next = max([0, ...array_map(static fn (array $row): int => self::priority($row['priority']) ?? 0, $kept)]);
+
         foreach ($this->rows as $row) {
             if ($row['delete']) {
                 $repository->delete($owner, $ownerId, $row['id']);
                 continue;
             }
 
+            $priority = self::priority($row['priority']) ?? min(++$next, self::PRIORITY_MAX);
             $url = self::normalizeUrl($row['url']);
             $platform = EventSourcePlatform::tryFrom($row['platform']) ?? EventSourcePlatform::fromUrl($url);
             $note = $row['note'] === '' ? null : $row['note'];
 
             if ($row['id'] > 0) {
-                $repository->update($owner, $ownerId, $row['id'], $url, $platform, $note);
+                $repository->update($owner, $ownerId, $row['id'], $priority, $url, $platform, $note);
             } else {
-                $repository->add($owner, $ownerId, $url, $platform, $note);
+                $repository->add($owner, $ownerId, $priority, $url, $platform, $note);
             }
         }
     }
@@ -185,6 +206,17 @@ final class EventSourceForm
         $asHttp = preg_replace('#^webcals?://#i', 'https://', $url) ?? $url;
 
         return filter_var($asHttp, FILTER_VALIDATE_URL) !== false;
+    }
+
+    /** Le rang saisi, s'il est un entier dans les bornes de la colonne ; null sinon. */
+    private static function priority(string $value): ?int
+    {
+        if (preg_match('/^\d{1,3}$/', $value) !== 1) {
+            return null;
+        }
+        $priority = (int) $value;
+
+        return $priority >= self::PRIORITY_MIN && $priority <= self::PRIORITY_MAX ? $priority : null;
     }
 
     private static function scalar(mixed $value): string
