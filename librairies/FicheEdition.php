@@ -36,6 +36,12 @@ abstract class FicheEdition extends Edition
     /** Identifiant de la fiche en cours d'édition ; 0 tant qu'elle n'est pas enregistrée. */
     protected int $recordId = 0;
 
+    /** Le bloc « Sources des événements », réservé aux admins (#313). */
+    protected EventSourceForm $eventSources;
+
+    /** Créé au premier besoin : un formulaire sans sources à lire ni écrire n'en a pas l'usage. */
+    private ?EventSourceRepository $eventSourceRepository = null;
+
     /**
      * Champs image dont la case « Supprimer » a été cochée. Nommé ainsi parce que le
      * `$supprimer` d'Edition laissait croire qu'on supprimait la fiche elle-même.
@@ -94,6 +100,7 @@ abstract class FicheEdition extends Edition
         $this->pdo = $pdo ?? DbConnectorPdo::getInstance();
         $this->uploadsDir = $uploadsDir;
         $this->currentUser = CurrentUserEditing::withoutRights();
+        $this->eventSources = new EventSourceForm();
 
         $this->storedValues = array_fill_keys($this->storedColumns(), '');
         $this->storedValues['statut'] = static::INITIAL_STATUS;
@@ -143,6 +150,15 @@ abstract class FicheEdition extends Edition
     }
 
     /**
+     * À qui rattacher les sources d'événements de la fiche ; null pour une fiche qui n'en a
+     * pas. Pas abstraite, pour que des formulaires de test n'aient pas à la déclarer.
+     */
+    protected function eventSourceOwner(): ?EventSourceOwner
+    {
+        return null;
+    }
+
+    /**
      * Remplit le formulaire avec la fiche à modifier — donc écrase toute saisie en cours.
      * À n'appeler qu'au premier affichage ; à la soumission, c'est refreshStoredValues().
      *
@@ -177,6 +193,12 @@ abstract class FicheEdition extends Edition
         // son droit de modifier la fiche.
         $this->afterLoad($row);
 
+        $owner = $this->eventSourcesOwnerIfAllowed();
+        if ($owner !== null)
+        {
+            $this->eventSources->load($this->eventSourceRepository()->findFor($owner, $id));
+        }
+
         return true;
     }
 
@@ -207,12 +229,28 @@ abstract class FicheEdition extends Edition
         $this->valeurs['admin_note'] = $this->adminNoteToWrite();
         $this->fillEditorsFieldsValuesIfNotAllowed();
 
-        if (!$this->validate())
+        // Hors admin, le POST n'est pas lu : les sources enregistrées restent telles quelles
+        $sourcesOwner = $this->eventSourcesOwnerIfAllowed();
+        if ($sourcesOwner !== null)
+        {
+            $this->eventSources->readPosted($postGlobal['event_sources'] ?? []);
+        }
+
+        // les deux validations tournent, pour que toutes les erreurs s'affichent d'un coup
+        $fieldsValid = $this->validate();
+        $sourcesValid = $sourcesOwner === null || $this->eventSources->validate($this->verif);
+
+        if (!$fieldsValid || !$sourcesValid || !$this->upsert())
         {
             return false;
         }
 
-        return $this->upsert();
+        if ($sourcesOwner !== null)
+        {
+            $this->eventSources->save($this->eventSourceRepository(), $sourcesOwner, $this->getRecordId());
+        }
+
+        return true;
     }
 
     /** Insère ou met à jour, selon l'intention que la page a passée à setAction(). */
@@ -292,6 +330,12 @@ abstract class FicheEdition extends Edition
         return $this->storedValues['nom'] ?? '';
     }
 
+    /** Le bloc « Sources des événements », pour la vue ; vide hors admin. */
+    public function getEventSources(): EventSourceForm
+    {
+        return $this->eventSources;
+    }
+
     /*
      * Les trois méthodes qui suivent ne font que passer la question au Validateur, qui
      * porte seul la validation et ses messages. Elles restent ici parce que la vue parle
@@ -368,6 +412,17 @@ abstract class FicheEdition extends Edition
     protected function readPostedDeletions(array $postGlobal): void
     {
         $this->imagesMarkedForDeletion = (isset($postGlobal['supprimer']) && is_array($postGlobal['supprimer'])) ? $postGlobal['supprimer'] : [];
+    }
+
+    /** Le propriétaire des sources, si la fiche en a et que l'utilisateur est admin ; null sinon. */
+    private function eventSourcesOwnerIfAllowed(): ?EventSourceOwner
+    {
+        return $this->currentUser->canEditAdminFields ? $this->eventSourceOwner() : null;
+    }
+
+    private function eventSourceRepository(): EventSourceRepository
+    {
+        return $this->eventSourceRepository ??= new EventSourceRepository($this->pdo->getPDO());
     }
 
     /**

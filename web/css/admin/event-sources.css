@@ -1,0 +1,29 @@
+/* Sources des événements (pages/admin/event-sources.php, #313) */
+
+/* le tableau défile dans son conteneur plutôt que d'élargir la page, comme sur admin/bots.php */
+.event-sources-wrapper
+{
+    overflow-x:auto;
+}
+
+/* une URL sans espace ne passerait pas à la ligne et étirerait la colonne */
+table.event-sources-table td.event-source-url
+{
+    min-width:14em;
+    overflow-wrap:anywhere;
+}
+
+.event-source-detail
+{
+    display:block;
+    margin-top:0.15em;
+    font-size:0.85em;
+    color:#666;
+}
+
+/* dernier événement ancien ou absent : l'entité ne publie peut-être plus rien */
+.event-source-quiet
+{
+    color:#b00020;
+    font-weight:bold;
+}

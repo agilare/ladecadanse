@@ -81,12 +81,18 @@ const TABLES_COPIEES = [
  * `remember_token` porte les jetons « Rester connecté-e » des comptes réels, pour la même
  * raison que `user_reset_requests` ; sans la table, une connexion avec la case cochée lève une
  * exception PDO.
+ *
+ * `event_source` (#313) ne porte rien de personnel, mais ses clés étrangères visent des lieux et
+ * des organisateurs que la copie, partielle, n'a pas forcément. Sans la table, les formulaires de
+ * fiche lèvent une exception PDO dès qu'un administrateur les ouvre. Créée après `lieu` et
+ * `organisateur`, que ses clés étrangères exigent.
  */
 const TABLES_STRUCTURE_SEULE = [
     'user_reset_requests',
     'bot_monitor',
     'personne_evenement',
     'remember_token',
+    'event_source',
 ];
 
 /**

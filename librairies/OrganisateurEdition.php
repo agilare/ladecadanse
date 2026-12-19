@@ -123,6 +123,12 @@ class OrganisateurEdition extends FicheEdition
     }
 
     #[\Override]
+    protected function eventSourceOwner(): EventSourceOwner
+    {
+        return EventSourceOwner::Organisateur;
+    }
+
+    #[\Override]
     protected function insert(): bool
     {
         $now = date("Y-m-d H:i:s");
