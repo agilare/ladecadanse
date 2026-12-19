@@ -200,6 +200,12 @@ class LieuEdition extends FicheEdition
         return 'lieux';
     }
 
+    #[\Override]
+    protected function eventSourceOwner(): EventSourceOwner
+    {
+        return EventSourceOwner::Lieu;
+    }
+
     /** `lieu.logo` et `lieu.photo1` acceptent NULL depuis la 3.13.0. */
     #[\Override]
     protected function absentImageValue(): ?string

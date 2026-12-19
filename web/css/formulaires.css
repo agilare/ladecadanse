@@ -77,6 +77,33 @@ form#ajouter_editer
 		}
 	}
 
+	/*
+	 * Sources des événements (#313), dans le fieldset « Admin » des fiches : deux niveaux de
+	 * fieldset qui, comme le groupe de radios, ne rouvrent pas de cadre — leurs libellés
+	 * restent ainsi dans la colonne de ceux du fieldset qui les contient. min-width:0 : un
+	 * fieldset ne rétrécit pas sous son contenu sans lui, et débordait de l'écran mobile.
+	 */
+	form#ajouter_editer fieldset.event-sources,
+	form#ajouter_editer fieldset.event-source
+	{
+		min-width:0;
+		margin:0 0 1em 0;
+		padding:0;
+		background:none;
+		border-radius:0;
+	}
+
+	@media screen and (max-width: 799.98px)
+	{
+		/* size="50" ferait 446px : la largeur de l'écran, comme #nom ou #URL dans
+		   web/css/lieu/edit.css et web/css/organisateur/edit.css */
+		form#ajouter_editer fieldset.event-source input[type="text"]
+		{
+			box-sizing:border-box;
+			width:100%;
+		}
+	}
+
 	form#ajouter_editer p
 	{
 		width:100%;
