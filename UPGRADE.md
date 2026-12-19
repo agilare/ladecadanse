@@ -12,7 +12,7 @@ Les versions sont listées de la plus récente à la plus ancienne.
 
 **`Version20261217000000` ajoute `bot_monitor.crawler_verified`**, le résultat de la vérification DNS d'un robot qui se dit de Google ou de Bing. **À passer avant la mise en ligne du code** : sans la colonne, aucun refus ne s'applique dès que l'un des deux est activé, et chaque page vue écrit un warning.
 
-**`Version20261218000000` crée la table `event_source`** (#313), où chaque lieu ou organisateur publie ses événements. **À passer avant la mise en ligne du code** : les formulaires de fiche la lisent pour les administrateurs. Création d'une table vide, instantanée. Elle porte les premières clés étrangères du schéma, vers `lieu` et `organisateur`, avec `ON DELETE CASCADE`.
+**`Version20261218000000` crée la table `event_source`** (#313), où chaque lieu ou organisateur publie ses événements. **À passer avant la mise en ligne du code** : les formulaires de fiche et les listes de lieux et d'organisateurs la lisent pour l'équipe éditoriale. Création d'une table vide, instantanée. Elle porte les premières clés étrangères du schéma, vers `lieu` et `organisateur`, avec `ON DELETE CASCADE`.
 
 ### app/env.php
 
