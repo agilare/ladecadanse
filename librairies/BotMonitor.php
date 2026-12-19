@@ -28,6 +28,29 @@ class BotMonitor
      */
     public const BLOCK_DAYS = 7;
 
+    /**
+     * @var int pages servies à une IP anonyme dans une fenêtre de WINDOW_MINUTES, au-delà
+     * desquelles elle reçoit un 429 jusqu'à la fin de la fenêtre (RATE_LIMIT_ENABLED). Réglé
+     * d'après les pics observés : un visiteur, même assidu, reste loin en dessous.
+     */
+    public const RATE_LIMIT = 150;
+
+    // Issues de verdict() : servir la page, la refuser en 403 (piège) ou en 429 (débit).
+    public const VERDICT_SERVE = 'serve';
+    public const VERDICT_TRAPPED = 'trapped';
+    public const VERDICT_THROTTLED = 'throttled';
+
+    /**
+     * Moteurs dont l'adresse se vérifie par double résolution DNS, et les domaines que doit
+     * porter le nom de leurs adresses (documentation publique de Google et de Microsoft).
+     * Seuls ceux-ci échappent au débit : ils amènent des visiteurs, et leur User-Agent est le
+     * plus usurpé.
+     */
+    private const VERIFIABLE_CRAWLERS = [
+        'Google' => ['.googlebot.com', '.google.com'],
+        'Bing' => ['.search.msn.com'],
+    ];
+
     /** @var int la purge est tentée en moyenne une fois sur N appels à track() */
     public const PURGE_PROBABILITY = 500;
 
@@ -391,29 +414,177 @@ class BotMonitor
     }
 
     /**
-     * L'IP courante est-elle passée par le piège il y a moins de BLOCK_DAYS jours ?
-     * Une seule lecture, sur la clé primaire. L'âge est calculé par la base, qui a daté
-     * le passage : pas de décalage possible entre son horloge et celle de PHP.
-     * En cas d'échec, l'IP est servie : le blocage ne doit jamais casser le site.
+     * Servir l'IP courante, ou la refuser : en 403 si elle est passée par le piège il y a moins
+     * de BLOCK_DAYS jours ($blockTrapped), en 429 si elle a déjà eu RATE_LIMIT pages dans la
+     * fenêtre en cours ($limitRate), un robot de moteur vérifié excepté.
+     *
+     * Une seule lecture, sur la clé primaire ; les durées sont calculées par la base, qui a
+     * daté le passage et la fenêtre : pas de décalage entre son horloge et celle de PHP. Rien
+     * ne s'écrit, sauf le résultat d'une vérification DNS. En cas d'échec, l'IP est servie :
+     * le refus ne doit jamais casser le site.
+     *
+     * @return array{0: string, 1: int} une constante VERDICT_*, et pour VERDICT_THROTTLED les
+     *                                  secondes jusqu'à la fin de la fenêtre (Retry-After)
      */
-    public function isBlocked(): bool
+    public function verdict(bool $blockTrapped, bool $limitRate): array
     {
+        $serve = [self::VERDICT_SERVE, 0];
+
         try {
             $ip = self::getClientIp();
-            if ($ip === null) {
-                return false;
+            if ($ip === null || (!$blockTrapped && !$limitRate)) {
+                return $serve;
             }
 
-            $stmt = $this->pdo->prepare('SELECT TIMESTAMPDIFF(SECOND, honeypot_at, NOW()) FROM bot_monitor WHERE ip = :ip');
+            // même borne de fenêtre que track() : une fenêtre échue compte pour zéro
+            $stmt = $this->pdo->prepare(sprintf(
+                'SELECT TIMESTAMPDIFF(SECOND, honeypot_at, NOW()) AS trap_age,
+                    IF(window_start > NOW() - INTERVAL %1$d MINUTE, window_hits, 0) AS window_hits,
+                    TIMESTAMPDIFF(SECOND, NOW(), window_start + INTERVAL %1$d MINUTE) AS window_left,
+                    crawler_verified
+                FROM bot_monitor WHERE ip = :ip',
+                self::WINDOW_MINUTES
+            ));
             $stmt->execute([':ip' => $ip]);
-            $age = $stmt->fetchColumn();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($row)) {
+                return $serve;
+            }
 
-            return self::isWithinBlock($age === false || $age === null ? null : (int) $age);
+            if ($blockTrapped && self::isWithinBlock($row['trap_age'] === null ? null : (int) $row['trap_age'])) {
+                return [self::VERDICT_TRAPPED, 0];
+            }
+
+            if (!$limitRate || !self::isOverLimit((int) $row['window_hits'])) {
+                return $serve;
+            }
+
+            $userAgent = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+            $verified = $row['crawler_verified'] === null ? null : (bool) $row['crawler_verified'];
+            if ($this->isVerifiedCrawler($ip, $userAgent, $verified)) {
+                return $serve;
+            }
+
+            return [self::VERDICT_THROTTLED, max(1, (int) $row['window_left'])];
         } catch (\Throwable $e) {
-            $this->logger?->warning('BotMonitor::isBlocked a échoué : ' . $e->getMessage());
+            $this->logger?->warning('BotMonitor::verdict a échoué : ' . $e->getMessage());
 
+            return $serve;
+        }
+    }
+
+    /**
+     * L'IP a-t-elle épuisé son débit ? $windowHits compte les pages déjà servies dans la
+     * fenêtre en cours (track() passe en fin de requête, et jamais sur un refus) : la page
+     * demandée serait la suivante. Un refus n'écrit rien, si bien que le compte reste au seuil
+     * jusqu'à la fin de la fenêtre, où il repart de zéro.
+     */
+    public static function isOverLimit(int $windowHits): bool
+    {
+        return $windowHits >= self::RATE_LIMIT;
+    }
+
+    /**
+     * L'IP appartient-elle au moteur que son User-Agent annonce ? Faux d'emblée pour un
+     * User-Agent qui n'annonce pas un moteur vérifiable. $known : résultat d'une vérification
+     * précédente, enregistré dans crawler_verified ; null, la vérification est faite et
+     * enregistrée. Elle coûte deux résolutions DNS, une fois par adresse, et seulement pour
+     * un robot qui dépasse le débit.
+     */
+    private function isVerifiedCrawler(string $ip, string $userAgent, ?bool $known): bool
+    {
+        $suffixes = self::VERIFIABLE_CRAWLERS[self::detectBotFamily($userAgent) ?? ''] ?? null;
+        if ($suffixes === null) {
             return false;
         }
+
+        if ($known !== null) {
+            return $known;
+        }
+
+        $host = $this->reverseLookup($ip);
+        $verified = $host !== null && self::confirmsCrawler($ip, $host, $this->forwardLookup($host), $suffixes);
+
+        $this->pdo
+            ->prepare('UPDATE bot_monitor SET crawler_verified = :verified WHERE ip = :ip')
+            ->execute([':verified' => $verified ? 1 : 0, ':ip' => $ip]);
+
+        return $verified;
+    }
+
+    /**
+     * Double résolution : le nom de l'adresse doit appartenir à l'un des domaines du moteur,
+     * et ce nom doit pointer à son tour vers l'adresse. Le premier contrôle seul se contrefait,
+     * le nom inverse d'une adresse étant choisi par qui la détient.
+     *
+     * @param list<string> $addresses adresses vers lesquelles pointe $host
+     * @param list<string> $suffixes domaines du moteur, précédés d'un point
+     */
+    public static function confirmsCrawler(string $ip, string $host, array $addresses, array $suffixes): bool
+    {
+        $host = strtolower(rtrim($host, '.'));
+        $inDomain = false;
+        foreach ($suffixes as $suffix) {
+            $inDomain = $inDomain || str_ends_with($host, $suffix);
+        }
+        if (!$inDomain) {
+            return false;
+        }
+
+        // comparées sous forme binaire : une IPv6 s'écrit de plusieurs façons
+        $packed = @inet_pton($ip);
+        foreach ($addresses as $address) {
+            if ($packed !== false && @inet_pton($address) === $packed) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Nom associé à l'adresse (enregistrement PTR), null s'il n'y en a pas. Par le DNS seul :
+     * gethostbyaddr() passe par le résolveur du système, qui peut tenter d'autres voies et
+     * mettre plusieurs secondes à rendre un nom pourtant publié.
+     */
+    protected function reverseLookup(string $ip): ?string
+    {
+        $packed = @inet_pton($ip);
+        if ($packed === false) {
+            return null;
+        }
+
+        // 66.249.64.32 → 32.64.249.66.in-addr.arpa ; une IPv6 s'écrit quartet par quartet
+        $labels = strlen($packed) === 4 ? array_map('strval', array_map('ord', str_split($packed))) : str_split(bin2hex($packed));
+        $name = implode('.', array_reverse($labels)) . (strlen($packed) === 4 ? '.in-addr.arpa' : '.ip6.arpa');
+
+        $records = @dns_get_record($name, DNS_PTR);
+        $host = is_array($records) ? ($records[0]['target'] ?? null) : null;
+
+        return is_string($host) && $host !== '' ? $host : null;
+    }
+
+    /**
+     * Adresses IPv4 et IPv6 vers lesquelles pointe le nom.
+     *
+     * @return list<string>
+     */
+    protected function forwardLookup(string $host): array
+    {
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if ($records === false) {
+            return [];
+        }
+
+        $addresses = [];
+        foreach ($records as $record) {
+            $address = $record['ip'] ?? $record['ipv6'] ?? null;
+            if (is_string($address)) {
+                $addresses[] = $address;
+            }
+        }
+
+        return $addresses;
     }
 
     /**

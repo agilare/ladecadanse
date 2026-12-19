@@ -11,7 +11,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Colonne `bot_monitor.honeypot_at` : date du dernier passage de l'IP par le lien piège.
  *
  * `last_seen` ne convient pas, il avance à chaque page vue. `BotMonitor::recordHoneypot()`
- * renseigne la colonne, `BotMonitor::isBlocked()` la lit (drapeau `HONEYPOT_BLOCKING_ENABLED`).
+ * renseigne la colonne, `BotMonitor::verdict()` la lit (drapeau `HONEYPOT_BLOCKING_ENABLED`).
  *
  * Les lignes déjà piégées gardent `NULL` : leur `last_seen` ne dit pas quand le piège a joué,
  * et le reprendre bloquerait des robots piégés avant une correction de `robots.txt`.

@@ -10,11 +10,14 @@ Les versions sont listées de la plus récente à la plus ancienne.
 
 **`Version20261215000000` ajoute `bot_monitor.honeypot_at`**, la date du dernier passage d'une adresse par le lien piège. **À passer avant la mise en ligne du code** : sans la colonne, le piège n'enregistre plus rien et chaque page vue écrit un warning. Les adresses déjà piégées gardent `NULL` et ne sont donc pas refusées.
 
+**`Version20261217000000` ajoute `bot_monitor.crawler_verified`**, le résultat de la vérification DNS d'un robot qui se dit de Google ou de Bing. **À passer avant la mise en ligne du code** : sans la colonne, aucun refus ne s'applique dès que l'un des deux est activé, et chaque page vue écrit un warning.
+
 ### app/env.php
 
 | Constante | Rôle |
 | --- | --- |
 | `HONEYPOT_BLOCKING_ENABLED` | Refuser l'accès (403), quelques jours, aux adresses passées par le lien piège ; les personnes connectées ne le sont jamais. Suppose `BOT_MONITORING_ENABLED`. `false` par défaut, et absente vaut `false` |
+| `RATE_LIMIT_ENABLED` | Refuser (429, avec `Retry-After`) les pages d'une adresse anonyme qui en demande trop en quelques minutes, jusqu'à ce qu'elle ralentisse ; les robots de Google et de Bing vérifiés et les personnes connectées sont exemptés. Suppose `BOT_MONITORING_ENABLED`. `false` par défaut, et absente vaut `false` |
 
 ### Développement
 
