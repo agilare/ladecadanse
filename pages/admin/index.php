@@ -145,6 +145,7 @@ require_once '../_header.inc.php';
 
         <p><a href="/admin/mailing.php">✉ Envoyer un mail à une sélection d'utilisateurs</a></p>
         <p><a href="/admin/inactive-accounts.php"><i class="fa fa-fw fa-hourglass-end" aria-hidden="true"></i> Comptes inactifs</a></p>
+        <p><a href="/admin/event-sources.php"><i class="fa fa-fw fa-rss" aria-hidden="true"></i> Sources des événements</a></p>
 
         <?php if ($_SESSION['Sgroupe'] < UserLevel::ADMIN) : ?>
 
