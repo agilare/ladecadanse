@@ -10,6 +10,8 @@ Les versions sont listées de la plus récente à la plus ancienne.
 
 **`Version20261215000000` ajoute `bot_monitor.honeypot_at`**, la date du dernier passage d'une adresse par le lien piège. **À passer avant la mise en ligne du code** : sans la colonne, le piège n'enregistre plus rien et chaque page vue écrit un warning. Les adresses déjà piégées gardent `NULL` et ne sont donc pas refusées.
 
+**`Version20261218000000` crée la table `event_source`** (#313), où chaque lieu ou organisateur publie ses événements. **À passer avant la mise en ligne du code** : les formulaires de fiche la lisent pour les administrateurs. Création d'une table vide, instantanée. Elle porte les premières clés étrangères du schéma, vers `lieu` et `organisateur`, avec `ON DELETE CASCADE`.
+
 ### app/env.php
 
 | Constante | Rôle |

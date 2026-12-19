@@ -266,6 +266,28 @@ Le champ n'étant pas rendu sous le niveau `ADMIN`, un auteur ou un acteur qui m
 
 `composer prod-copy` la vide et garde `NULL` — voir [la copie de la production](../exploitation/prod-copy.md).
 
+## Sources des événements
+
+Où un lieu ou un organisateur publie son agenda : page du site, événements Facebook, Instagram, OpenAgenda, flux iCal (#313). Deux usages : saisir à la main les événements des entités qui ne contribuent pas elles-mêmes, puis, plus tard, servir de liste d'entrée à un import automatique. Données internes, réservées aux administrateurs comme la note d'administration, et jamais montrées aux visiteurs.
+
+### Table
+
+`event_source` : une ligne par source, rattachée soit à un lieu (`lieu_id`), soit à un organisateur (`organisateur_id`). Deux clés étrangères nullables plutôt qu'un couple `entity_type`/`entity_id`, pour qu'InnoDB tienne l'intégrité, et une contrainte `CHECK` qui exige exactement l'une des deux. `last_checked_at` date le dernier passage d'un administrateur, `NULL` tant que personne n'a regardé.
+
+`platform` vaut l'un des cas d'[`EventSourcePlatform`](../../librairies/EventSourcePlatform.php), stocké en `varchar` : ajouter une plateforme ne demande pas de migration. À la saisie, l'option « Déduire de l'adresse » la tire de l'URL (`fromUrl()`) : le domaine pour Facebook, Instagram et OpenAgenda, un chemin en `.ics`, un paramètre `?ical` ou le schéma `webcal://` pour un flux iCal, `website` pour le reste. Un choix explicite l'emporte.
+
+### Saisie
+
+Dans le fieldset « Admin » des formulaires de lieu et d'organisateur, une ligne par source puis une ligne vide pour en ajouter une ; pour en ajouter plusieurs, enregistrer entre chaque. [`EventSourceForm`](../../librairies/EventSourceForm.php) lit, valide et enregistre ces lignes, appelé par `FicheEdition` pour les seuls administrateurs : en dessous, le POST n'est pas lu, et une source forgée est ignorée.
+
+- une adresse sans schéma est complétée en `https://` ; seuls `http`, `https`, `webcal` et `webcals` sont acceptés ;
+- chaque ligne existante est modifiée ou supprimée par son id, jamais effacée puis réinsérée : `last_checked_at` survit à l'enregistrement de la fiche ;
+- l'id d'une source n'est accepté que pour la fiche à laquelle elle appartient ([`EventSourceRepository`](../../librairies/EventSourceRepository.php) filtre sur le propriétaire).
+
+### Liste à consulter
+
+`admin/event-sources.php`, liée depuis l'accueil de l'administration : les sources jamais consultées d'abord, puis de la plus anciennement consultée à la plus récente. Chaque ligne donne la date du dernier événement paru de l'entité (hors `inactif` et `propose`, futur compris), en rouge au-delà de six mois ou s'il n'y en a aucun : l'entité ne publie peut-être plus rien. Le bouton « Consultée » date la consultation du jour.
+
 ## Activité mensuelle, en vue d'administration
 
 Les listes `lieu/lieux.php` et `organisateur/organisateurs.php` affichent, pour les éditeurs et au-dessus, **douze colonnes** — une par mois, la dernière étant le mois en cours. Chaque cellule porte le nombre d'événements ajoutés ce mois-là, et en dessous, en bleu, celui du même mois un an plus tôt.

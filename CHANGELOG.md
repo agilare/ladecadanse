@@ -4,6 +4,7 @@
 
 ### Added
 - bots : addresses caught in the scraper trap can be refused for a few days, behind `HONEYPOT_BLOCKING_ENABLED` — see [UPGRADE.md](UPGRADE.md)
+- lieux, organisateurs : admins record where each entity publishes its events, and list the sources to check #313 — see [UPGRADE.md](UPGRADE.md)
 
 ## [3.14.0] - 2026-12-13
 
