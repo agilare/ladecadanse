@@ -171,17 +171,33 @@ $authenticator = new Authenticator(
 );
 $authenticator->restoreUserContext();
 
-// IP passée par le piège à scrapers il y a moins de BotMonitor::BLOCK_DAYS jours : 403 statique,
-// avant tout rendu et avant l'enregistrement des tâches de fin de requête (track() compris).
-// Après restoreUserContext() : une session vérifiée n'est jamais bloquée (adresses partagées).
-if (defined('HONEYPOT_BLOCKING_ENABLED') && HONEYPOT_BLOCKING_ENABLED && empty($_SESSION['logged'])
-    && (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->isBlocked()) {
-    http_response_code(403);
-    header('Content-Type: text/html; charset=utf-8');
-    header('X-Robots-Tag: noindex');
-    readfile(__DIR__ . '/../pages/misc/forbidden.html');
-    exit;
+// Refus d'un visiteur anonyme, par une page statique, avant tout rendu et avant l'enregistrement
+// des tâches de fin de requête (track() compris) : 403 pour une IP passée par le piège à scrapers
+// il y a moins de BotMonitor::BLOCK_DAYS jours, 429 pour une IP qui a déjà eu
+// BotMonitor::RATE_LIMIT pages dans la fenêtre de comptage. Après restoreUserContext() : une
+// session vérifiée n'est jamais refusée (adresses partagées). L'API, authentifiée, et le piège,
+// qui doit pouvoir être pris, échappent au débit.
+$refusalTrapped = defined('HONEYPOT_BLOCKING_ENABLED') && HONEYPOT_BLOCKING_ENABLED;
+$refusalRate = defined('RATE_LIMIT_ENABLED') && RATE_LIMIT_ENABLED
+    && !in_array($page_url, ['event/api.php', 'annuaire-membres.php'], true);
+if (($refusalTrapped || $refusalRate) && empty($_SESSION['logged'])) {
+    [$verdict, $retryAfter] = (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->verdict($refusalTrapped, $refusalRate);
+    if ($verdict !== \Ladecadanse\BotMonitor::VERDICT_SERVE) {
+        if ($verdict === \Ladecadanse\BotMonitor::VERDICT_THROTTLED) {
+            http_response_code(429);
+            header('Retry-After: ' . $retryAfter);
+            $refusalPage = 'too-many-requests.html';
+        } else {
+            http_response_code(403);
+            $refusalPage = 'forbidden.html';
+        }
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-Robots-Tag: noindex');
+        readfile(__DIR__ . '/../pages/misc/' . $refusalPage);
+        exit;
+    }
 }
+unset($refusalTrapped, $refusalRate, $verdict, $retryAfter);
 
 $tplEngine = new TemplateEngine(__DIR__ . "/../resources/templates/");
 

@@ -13,11 +13,14 @@ use PDOStatement;
 
 /**
  * Lecture d'un User-Agent, genre d'une ligne de bot_monitor pour le tableau de bord, et refus
- * des IP passées par le piège.
+ * des IP passées par le piège ou qui dépassent le débit permis.
  */
 final class BotMonitorTest extends Unit
 {
     private const FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Gecko/20100101 Firefox/131.0';
+    private const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+    private const SERVE = [BotMonitor::VERDICT_SERVE, 0];
 
     public function testUserAgentWithoutBrowserSignatureIsAScript(): void
     {
@@ -118,24 +121,119 @@ final class BotMonitorTest extends Unit
         $this->assertFalse(BotMonitor::isWithinBlock(null));
     }
 
-    public function testRecentlyTrappedIpIsBlocked(): void
+    public function testRecentlyTrappedIpIsRefused(): void
     {
-        $this->assertTrue($this->monitorReturningAge('3600')->isBlocked());
+        $this->assertSame([BotMonitor::VERDICT_TRAPPED, 0], $this->monitorReading($this->verdictRow(trapAge: 3600))->verdict(true, false));
     }
 
     public function testIpTrappedLongAgoIsServed(): void
     {
-        $this->assertFalse($this->monitorReturningAge((string) (BotMonitor::BLOCK_DAYS * 86400 + 1))->isBlocked());
+        $row = $this->verdictRow(trapAge: BotMonitor::BLOCK_DAYS * 86400 + 1);
+
+        $this->assertSame(self::SERVE, $this->monitorReading($row)->verdict(true, false));
     }
 
     public function testIpWithoutTrapDateIsServed(): void
     {
-        $this->assertFalse($this->monitorReturningAge(null)->isBlocked());
+        $this->assertSame(self::SERVE, $this->monitorReading($this->verdictRow())->verdict(true, false));
     }
 
     public function testUnknownIpIsServed(): void
     {
-        $this->assertFalse($this->monitorReturningAge(false)->isBlocked());
+        $this->assertSame(self::SERVE, $this->monitorReading(false)->verdict(true, true));
+    }
+
+    public function testTrapIsIgnoredWhileItsRefusalIsOff(): void
+    {
+        $this->assertSame(self::SERVE, $this->monitorReading($this->verdictRow(trapAge: 3600))->verdict(false, true));
+    }
+
+    public function testTrapOutranksRate(): void
+    {
+        $row = $this->verdictRow(trapAge: 3600, windowHits: BotMonitor::RATE_LIMIT);
+
+        $this->assertSame([BotMonitor::VERDICT_TRAPPED, 0], $this->monitorReading($row)->verdict(true, true));
+    }
+
+    public function testRateLimitAllowsExactlyRateLimitPages(): void
+    {
+        // window_hits compte les pages déjà servies : à RATE_LIMIT, la suivante est refusée
+        $this->assertFalse(BotMonitor::isOverLimit(BotMonitor::RATE_LIMIT - 1));
+        $this->assertTrue(BotMonitor::isOverLimit(BotMonitor::RATE_LIMIT));
+    }
+
+    public function testIpOverTheLimitIsThrottledUntilTheWindowEnds(): void
+    {
+        $row = $this->verdictRow(windowHits: BotMonitor::RATE_LIMIT, windowLeft: 240);
+
+        $this->assertSame([BotMonitor::VERDICT_THROTTLED, 240], $this->monitorReading($row)->verdict(false, true));
+    }
+
+    public function testRetryAfterIsNeverZero(): void
+    {
+        $row = $this->verdictRow(windowHits: BotMonitor::RATE_LIMIT, windowLeft: 0);
+
+        $this->assertSame([BotMonitor::VERDICT_THROTTLED, 1], $this->monitorReading($row)->verdict(false, true));
+    }
+
+    public function testRateIsIgnoredWhileItsRefusalIsOff(): void
+    {
+        $row = $this->verdictRow(windowHits: BotMonitor::RATE_LIMIT * 10);
+
+        $this->assertSame(self::SERVE, $this->monitorReading($row)->verdict(true, false));
+    }
+
+    public function testBrowserOverTheLimitIsThrottledWithoutLookup(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = self::FIREFOX;
+        $monitor = $this->monitorReading($this->verdictRow(windowHits: BotMonitor::RATE_LIMIT), 'crawl-192-0-2-10.googlebot.com');
+
+        $this->assertSame(BotMonitor::VERDICT_THROTTLED, $monitor->verdict(false, true)[0]);
+        $this->assertSame(0, $monitor->lookups);
+    }
+
+    public function testVerifiedGooglebotIsServedAndRemembered(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = self::GOOGLEBOT;
+        $writes = [];
+        $monitor = $this->monitorReading($this->verdictRow(windowHits: BotMonitor::RATE_LIMIT), 'crawl-192-0-2-10.googlebot.com', ['192.0.2.10'], $writes);
+
+        $this->assertSame(self::SERVE, $monitor->verdict(false, true));
+        $this->assertSame([[':verified' => 1, ':ip' => '192.0.2.10']], $writes);
+    }
+
+    public function testImpersonatedGooglebotIsThrottledAndRemembered(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = self::GOOGLEBOT;
+        $writes = [];
+        $monitor = $this->monitorReading($this->verdictRow(windowHits: BotMonitor::RATE_LIMIT), 'host.example.net', ['192.0.2.10'], $writes);
+
+        $this->assertSame(BotMonitor::VERDICT_THROTTLED, $monitor->verdict(false, true)[0]);
+        $this->assertSame([[':verified' => 0, ':ip' => '192.0.2.10']], $writes);
+    }
+
+    public function testPreviousVerificationIsNotRepeated(): void
+    {
+        $_SERVER['HTTP_USER_AGENT'] = self::GOOGLEBOT;
+        $served = $this->monitorReading($this->verdictRow(windowHits: BotMonitor::RATE_LIMIT, verified: 1));
+        $refused = $this->monitorReading($this->verdictRow(windowHits: BotMonitor::RATE_LIMIT, verified: 0));
+
+        $this->assertSame(self::SERVE, $served->verdict(false, true));
+        $this->assertSame(BotMonitor::VERDICT_THROTTLED, $refused->verdict(false, true)[0]);
+        $this->assertSame(0, $served->lookups + $refused->lookups);
+    }
+
+    public function testCrawlerConfirmation(): void
+    {
+        $google = ['.googlebot.com', '.google.com'];
+
+        $this->assertTrue(BotMonitor::confirmsCrawler('66.249.64.32', 'crawl-66-249-64-32.googlebot.com.', ['66.249.64.32'], $google));
+        // le nom inverse appartient à qui détient l'adresse : sans résolution directe concordante, rien n'est prouvé
+        $this->assertFalse(BotMonitor::confirmsCrawler('192.0.2.10', 'crawl-66-249-64-32.googlebot.com', ['66.249.64.32'], $google));
+        $this->assertFalse(BotMonitor::confirmsCrawler('192.0.2.10', 'googlebot.com.example.net', ['192.0.2.10'], $google));
+        $this->assertFalse(BotMonitor::confirmsCrawler('192.0.2.10', 'fakegooglebot.com', ['192.0.2.10'], $google));
+        // une IPv6 s'écrit de plusieurs façons
+        $this->assertTrue(BotMonitor::confirmsCrawler('2001:4860:4801:10::1', 'crawl.googlebot.com', ['2001:4860:4801:0010:0:0:0:1'], $google));
     }
 
     public function testRequestWithoutValidIpIsServedWithoutQuery(): void
@@ -144,17 +242,17 @@ final class BotMonitorTest extends Unit
         $pdo = $this->createMock(PDO::class);
         $pdo->expects($this->never())->method('prepare');
 
-        $this->assertFalse((new BotMonitor($pdo))->isBlocked());
+        $this->assertSame(self::SERVE, (new BotMonitor($pdo))->verdict(true, true));
     }
 
     public function testDatabaseFailureServesThePageAndLogs(): void
     {
         $pdo = $this->createStub(PDO::class);
-        $pdo->method('prepare')->willThrowException(new \PDOException('Unknown column honeypot_at'));
+        $pdo->method('prepare')->willThrowException(new \PDOException('Unknown column crawler_verified'));
         $logs = new TestHandler();
 
-        $this->assertFalse((new BotMonitor($pdo, new Logger('test', [$logs])))->isBlocked());
-        $this->assertTrue($logs->hasWarningThatContains('isBlocked'));
+        $this->assertSame(self::SERVE, (new BotMonitor($pdo, new Logger('test', [$logs])))->verdict(true, true));
+        $this->assertTrue($logs->hasWarningThatContains('verdict'));
     }
 
     public function testSearchEngineInTheTrapIsLogged(): void
@@ -188,17 +286,59 @@ final class BotMonitorTest extends Unit
     }
 
     /**
-     * BotMonitor dont la lecture rend l'âge donné, tel que PDO le rend : chaîne, null
-     * (honeypot_at vide) ou false (aucune ligne).
+     * Ligne lue par verdict(), avec les types que rendent les prepares natifs.
+     *
+     * @return array<string, int|null>
      */
-    private function monitorReturningAge(string|false|null $age): BotMonitor
+    private function verdictRow(?int $trapAge = null, int $windowHits = 0, int $windowLeft = 300, ?int $verified = null): array
     {
-        $stmt = $this->createStub(PDOStatement::class);
-        $stmt->method('fetchColumn')->willReturn($age);
-        $pdo = $this->createStub(PDO::class);
-        $pdo->method('prepare')->willReturn($stmt);
+        return ['trap_age' => $trapAge, 'window_hits' => $windowHits, 'window_left' => $windowLeft, 'crawler_verified' => $verified];
+    }
 
-        return new BotMonitor($pdo);
+    /**
+     * BotMonitor dont la lecture rend $row (false : aucune ligne), dont la résolution DNS rend
+     * $host et $addresses sans réseau, et qui verse dans $writes les paramètres des écritures.
+     *
+     * @param array<string, int|null>|false $row
+     * @param list<string> $addresses
+     * @param list<array<string, mixed>> $writes
+     */
+    private function monitorReading(array|false $row, ?string $host = null, array $addresses = [], array &$writes = []): BotMonitor
+    {
+        $read = $this->createStub(PDOStatement::class);
+        $read->method('fetch')->willReturn($row);
+        $write = $this->createStub(PDOStatement::class);
+        $write->method('execute')->willReturnCallback(function (array $params) use (&$writes): bool {
+            $writes[] = $params;
+
+            return true;
+        });
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willReturnCallback(fn (string $sql) => str_starts_with($sql, 'UPDATE') ? $write : $read);
+
+        return new class ($pdo, $host, $addresses) extends BotMonitor {
+            public int $lookups = 0;
+
+            /** @param list<string> $addresses */
+            public function __construct(PDO $pdo, private readonly ?string $host, private readonly array $addresses)
+            {
+                parent::__construct($pdo);
+            }
+
+            protected function reverseLookup(string $ip): ?string
+            {
+                $this->lookups++;
+
+                return $this->host;
+            }
+
+            protected function forwardLookup(string $host): array
+            {
+                $this->lookups++;
+
+                return $this->addresses;
+            }
+        };
     }
 
     private function pdoAcceptingWrites(): PDO
