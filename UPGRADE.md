@@ -20,6 +20,7 @@ Les versions sont listées de la plus récente à la plus ancienne.
 | --- | --- |
 | `HONEYPOT_BLOCKING_ENABLED` | Refuser l'accès (403), quelques jours, aux adresses passées par le lien piège ; les personnes connectées ne le sont jamais. Suppose `BOT_MONITORING_ENABLED`. `false` par défaut, et absente vaut `false` |
 | `RATE_LIMIT_ENABLED` | Refuser (429, avec `Retry-After`) les pages d'une adresse anonyme qui en demande trop en quelques minutes, jusqu'à ce qu'elle ralentisse ; les robots de Google et de Bing vérifiés et les personnes connectées sont exemptés. Suppose `BOT_MONITORING_ENABLED`. `false` par défaut, et absente vaut `false` |
+| `RATE_LIMIT_PAGES` | Nombre de pages permises par fenêtre de 10 minutes avant ce refus. `150` par défaut, et absente vaut `150` |
 
 ### Développement
 

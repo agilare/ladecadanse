@@ -123,12 +123,13 @@ define("BOT_MONITORING_SUSPECT_THRESHOLD", 150); // seuil de hits pour "humains 
 // il ferait refuser l'adresse du poste à tous les tests suivants de la suite `site`.
 define("HONEYPOT_BLOCKING_ENABLED", false);
 
-// refus (429, avec Retry-After) des IP anonymes qui dépassent BotMonitor::RATE_LIMIT pages en
+// refus (429, avec Retry-After) des IP anonymes qui dépassent RATE_LIMIT_PAGES pages en
 // BotMonitor::WINDOW_MINUTES minutes, jusqu'à la fin de la fenêtre ; les robots de Google et
 // de Bing vérifiés par DNS et les personnes connectées sont exemptés. Le débit se lit dans le
 // suivi : sans BOT_MONITORING_ENABLED, rien n'est compté et rien n'est refusé.
 // Migration Version20261217000000 à passer avant d'activer.
 define("RATE_LIMIT_ENABLED", false);
+define("RATE_LIMIT_PAGES", 150); // absente, nulle ou négative : BotMonitor::RATE_LIMIT
 
 // avertissement puis anonymisation des comptes sans connexion depuis trois ans
 // (librairies/InactiveAccountRetention.php + admin/inactive-accounts.php)

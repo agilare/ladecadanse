@@ -162,6 +162,22 @@ final class BotMonitorTest extends Unit
         $this->assertTrue(BotMonitor::isOverLimit(BotMonitor::RATE_LIMIT));
     }
 
+    public function testConfiguredLimitReplacesTheDefault(): void
+    {
+        $row = $this->verdictRow(windowHits: 80, windowLeft: 240);
+
+        $this->assertSame([BotMonitor::VERDICT_THROTTLED, 240], $this->monitorReading($row)->verdict(false, true, 80));
+        $this->assertSame(self::SERVE, $this->monitorReading($row)->verdict(false, true, 81));
+    }
+
+    public function testInvalidLimitFallsBackToTheDefault(): void
+    {
+        // un seuil à 0 refuserait tout le monde
+        $this->assertFalse(BotMonitor::isOverLimit(1, 0));
+        $this->assertFalse(BotMonitor::isOverLimit(1, -5));
+        $this->assertTrue(BotMonitor::isOverLimit(BotMonitor::RATE_LIMIT, 0));
+    }
+
     public function testIpOverTheLimitIsThrottledUntilTheWindowEnds(): void
     {
         $row = $this->verdictRow(windowHits: BotMonitor::RATE_LIMIT, windowLeft: 240);

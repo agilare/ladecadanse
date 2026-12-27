@@ -31,7 +31,7 @@ class BotMonitor
     /**
      * @var int pages servies à une IP anonyme dans une fenêtre de WINDOW_MINUTES, au-delà
      * desquelles elle reçoit un 429 jusqu'à la fin de la fenêtre (RATE_LIMIT_ENABLED). Réglé
-     * d'après les pics observés : un visiteur, même assidu, reste loin en dessous.
+     * d'après les pics observés. Valeur par défaut : RATE_LIMIT_PAGES (app/env.php) l'emporte.
      */
     public const RATE_LIMIT = 150;
 
@@ -415,7 +415,7 @@ class BotMonitor
 
     /**
      * Servir l'IP courante, ou la refuser : en 403 si elle est passée par le piège il y a moins
-     * de BLOCK_DAYS jours ($blockTrapped), en 429 si elle a déjà eu RATE_LIMIT pages dans la
+     * de BLOCK_DAYS jours ($blockTrapped), en 429 si elle a déjà eu $rateLimit pages dans la
      * fenêtre en cours ($limitRate), un robot de moteur vérifié excepté.
      *
      * Une seule lecture, sur la clé primaire ; les durées sont calculées par la base, qui a
@@ -426,7 +426,7 @@ class BotMonitor
      * @return array{0: string, 1: int} une constante VERDICT_*, et pour VERDICT_THROTTLED les
      *                                  secondes jusqu'à la fin de la fenêtre (Retry-After)
      */
-    public function verdict(bool $blockTrapped, bool $limitRate): array
+    public function verdict(bool $blockTrapped, bool $limitRate, int $rateLimit = self::RATE_LIMIT): array
     {
         $serve = [self::VERDICT_SERVE, 0];
 
@@ -455,7 +455,7 @@ class BotMonitor
                 return [self::VERDICT_TRAPPED, 0];
             }
 
-            if (!$limitRate || !self::isOverLimit((int) $row['window_hits'])) {
+            if (!$limitRate || !self::isOverLimit((int) $row['window_hits'], $rateLimit)) {
                 return $serve;
             }
 
@@ -477,11 +477,12 @@ class BotMonitor
      * L'IP a-t-elle épuisé son débit ? $windowHits compte les pages déjà servies dans la
      * fenêtre en cours (track() passe en fin de requête, et jamais sur un refus) : la page
      * demandée serait la suivante. Un refus n'écrit rien, si bien que le compte reste au seuil
-     * jusqu'à la fin de la fenêtre, où il repart de zéro.
+     * jusqu'à la fin de la fenêtre, où il repart de zéro. Un seuil nul ou négatif, faute de
+     * frappe dans app/env.php, refuserait tout le monde : la valeur par défaut le remplace.
      */
-    public static function isOverLimit(int $windowHits): bool
+    public static function isOverLimit(int $windowHits, int $rateLimit = self::RATE_LIMIT): bool
     {
-        return $windowHits >= self::RATE_LIMIT;
+        return $windowHits >= ($rateLimit > 0 ? $rateLimit : self::RATE_LIMIT);
     }
 
     /**

@@ -174,14 +174,18 @@ $authenticator->restoreUserContext();
 // Refus d'un visiteur anonyme, par une page statique, avant tout rendu et avant l'enregistrement
 // des tâches de fin de requête (track() compris) : 403 pour une IP passée par le piège à scrapers
 // il y a moins de BotMonitor::BLOCK_DAYS jours, 429 pour une IP qui a déjà eu
-// BotMonitor::RATE_LIMIT pages dans la fenêtre de comptage. Après restoreUserContext() : une
+// RATE_LIMIT_PAGES pages dans la fenêtre de comptage. Après restoreUserContext() : une
 // session vérifiée n'est jamais refusée (adresses partagées). L'API, authentifiée, et le piège,
 // qui doit pouvoir être pris, échappent au débit.
 $refusalTrapped = defined('HONEYPOT_BLOCKING_ENABLED') && HONEYPOT_BLOCKING_ENABLED;
 $refusalRate = defined('RATE_LIMIT_ENABLED') && RATE_LIMIT_ENABLED
     && !in_array($page_url, ['event/api.php', 'annuaire-membres.php'], true);
 if (($refusalTrapped || $refusalRate) && empty($_SESSION['logged'])) {
-    [$verdict, $retryAfter] = (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->verdict($refusalTrapped, $refusalRate);
+    [$verdict, $retryAfter] = (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->verdict(
+        $refusalTrapped,
+        $refusalRate,
+        defined('RATE_LIMIT_PAGES') ? (int) RATE_LIMIT_PAGES : \Ladecadanse\BotMonitor::RATE_LIMIT
+    );
     if ($verdict !== \Ladecadanse\BotMonitor::VERDICT_SERVE) {
         if ($verdict === \Ladecadanse\BotMonitor::VERDICT_THROTTLED) {
             http_response_code(429);
