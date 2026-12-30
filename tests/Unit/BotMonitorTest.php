@@ -291,6 +291,31 @@ final class BotMonitorTest extends Unit
         $this->assertFalse($logs->hasWarningRecords());
     }
 
+    public function testShortPurgeSparesNotableAddresses(): void
+    {
+        $queries = [];
+        $pdo = $this->createStub(PDO::class);
+        $pdo->method('prepare')->willReturnCallback(function (string $sql) use (&$queries): PDOStatement {
+            $queries[] = $sql;
+
+            return $this->createStub(PDOStatement::class);
+        });
+
+        (new BotMonitor($pdo))->purge();
+
+        $this->assertCount(3, $queries);
+        foreach (['honeypot_triggered = 0', 'is_crawler_detect = 0', 'hit_count <= 20', 'error_hits < 10', 'INTERVAL 14 DAY'] as $condition) {
+            $this->assertStringContainsString($condition, $queries[0]);
+        }
+    }
+
+    public function testOrdinaryAddressIsBelowEveryDashboardThreshold(): void
+    {
+        // sinon la purge courte viderait la vue des rafales de ce qu'elle doit montrer
+        $this->assertLessThan(BotMonitor::BURST_THRESHOLD, BotMonitor::ORDINARY_MAX_HITS);
+        $this->assertLessThan(BotMonitor::RETENTION_DAYS, BotMonitor::RETENTION_DAYS_ORDINARY);
+    }
+
     protected function _before(): void
     {
         $_SERVER['REMOTE_ADDR'] = '192.0.2.10';

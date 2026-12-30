@@ -15,7 +15,24 @@ use PDO;
  */
 class BotMonitor
 {
-    /** @var int durée de rétention (jours) des IP ordinaires inactives */
+    /**
+     * @var int durée de rétention (jours) des IP inactives au comportement ordinaire : ni piège,
+     * ni robot déclaré, ni sondeur, et ORDINARY_MAX_HITS pages au plus. Presque toute la table,
+     * et rien que les vues du tableau de bord ne montrent à leurs seuils par défaut.
+     */
+    public const RETENTION_DAYS_ORDINARY = 14;
+
+    /** @var int pages vues jusqu'auxquelles une IP reste ordinaire pour la purge */
+    public const ORDINARY_MAX_HITS = 20;
+
+    /**
+     * @var int largeur (jours) de la tranche d'âge que balaie la purge des IP ordinaires. Sans
+     * elle, chaque purge relirait toutes les lignes gardées jusqu'à RETENTION_DAYS. Une ligne
+     * qui lui échappe, le suivi étant resté éteint plus longtemps, part à RETENTION_DAYS.
+     */
+    private const ORDINARY_PURGE_SPAN_DAYS = 7;
+
+    /** @var int durée de rétention (jours) des autres IP inactives : robots, gros volumes, sondeurs */
     public const RETENTION_DAYS = 90;
 
     /** @var int durée de rétention (jours) des IP ayant déclenché le honeypot */
@@ -600,13 +617,33 @@ class BotMonitor
     /**
      * Purge probabiliste (~1 appel sur PURGE_PROBABILITY) des IP inactives,
      * exécutée dans le shutdown donc invisible pour le visiteur.
-     * LIMIT pour borner le travail d'un DELETE sur hébergement mutualisé.
      */
     private function maybePurge(): void
     {
-        if (random_int(1, self::PURGE_PROBABILITY) !== 1) {
-            return;
+        if (random_int(1, self::PURGE_PROBABILITY) === 1) {
+            $this->purge();
         }
+    }
+
+    /**
+     * Supprime les IP inactives depuis plus longtemps que leur durée de rétention.
+     * LIMIT pour borner le travail d'un DELETE sur hébergement mutualisé ; ORDER BY pour que
+     * la purge des IP ordinaires passe par idx_last_seen.
+     */
+    public function purge(): void
+    {
+        $this->pdo
+            ->prepare(sprintf(
+                'DELETE FROM bot_monitor
+                WHERE honeypot_triggered = 0 AND is_crawler_detect = 0 AND hit_count <= %d AND error_hits < %d
+                    AND last_seen < NOW() - INTERVAL %d DAY AND last_seen >= NOW() - INTERVAL %d DAY
+                ORDER BY last_seen LIMIT 500',
+                self::ORDINARY_MAX_HITS,
+                self::ERROR_THRESHOLD,
+                self::RETENTION_DAYS_ORDINARY,
+                self::RETENTION_DAYS_ORDINARY + self::ORDINARY_PURGE_SPAN_DAYS
+            ))
+            ->execute();
 
         $this->pdo
             ->prepare("DELETE FROM bot_monitor WHERE honeypot_triggered = 0 AND last_seen < DATE_SUB(NOW(), INTERVAL :days DAY) LIMIT 500")

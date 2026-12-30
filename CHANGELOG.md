@@ -7,6 +7,9 @@
 - bots : an anonymous address that requests too many pages in a few minutes gets a 429 until it slows down, verified Google and Bing crawlers excepted, behind `RATE_LIMIT_ENABLED` — see [UPGRADE.md](UPGRADE.md)
 - lieux, organisateurs : the editorial team records where each entity publishes its events, ranked, shown in the lists, with a list of sources to check #313 — see [UPGRADE.md](UPGRADE.md)
 
+### Changed
+- bots : addresses with an ordinary behaviour are purged after 14 days without a visit instead of 90, as they made up most of the table
+
 ## [3.14.0] - 2026-12-13
 
 Upgrade steps (migrations, side effects) : [UPGRADE.md](UPGRADE.md).

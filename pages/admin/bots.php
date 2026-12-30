@@ -361,7 +361,7 @@ require_once '../_header.inc.php';
                     <?php endforeach; ?>
                 </dl>
                 <p>Les pages vues comptent les requêtes servies par PHP, pages d'erreur comprises ; les images, les feuilles de style
-                    et les refus du serveur (403, servis sans PHP) ne comptent pas. Une adresse sans visite depuis <?= BotMonitor::RETENTION_DAYS ?> jours est purgée,
+                    et les refus du serveur (403, servis sans PHP) ne comptent pas. Une adresse sans visite est purgée après <?= BotMonitor::RETENTION_DAYS_ORDINARY ?> jours si elle n'a rien fait de notable (<?= BotMonitor::ORDINARY_MAX_HITS ?> pages au plus, moins de <?= BotMonitor::ERROR_THRESHOLD ?> erreurs, ni robot déclaré ni piège), <?= BotMonitor::RETENTION_DAYS ?> sinon,
                     <?= BotMonitor::RETENTION_DAYS_HONEYPOT ?> pour une adresse piégée.</p>
             </div>
         </details>
@@ -536,7 +536,7 @@ require_once '../_header.inc.php';
                     <?php endif; ?>
                     <?= botTh("Pages vues", 'hits', $help_hits) ?>
                     <?php if ($view == 'scrapers' || $view == 'suspects') : ?>
-                        <?= botTh("Première visite", 'first', "Première requête conservée. Après " . BotMonitor::RETENTION_DAYS . " jours sans visite la ligne est purgée, et une adresse qui revient repart de zéro.") ?>
+                        <?= botTh("Première visite", 'first', "Première requête conservée. Une adresse purgée après une période sans visite repart de zéro si elle revient.") ?>
                     <?php endif; ?>
                     <th>Dernière visite</th>
                 </tr>

@@ -57,7 +57,7 @@ include("../_header.inc.php");
         <p>Cocher cette case dépose un marqueur qui exclut vos visites. Il vit dans votre navigateur, et disparaît donc si vous effacez vos cookies ou changez d’appareil. Le signal <em>Do Not Track</em>, lorsqu’un navigateur l’envoie encore, est respecté lui aussi.</p>
         <h3>Le suivi des robots</h3>
 
-        <p>Des robots d’indexation et d’aspiration visitent le site souvent, et peuvent peser lourd sur un hébergement modeste. Pour les gérer, chaque visite non identifiée est enregistrée avec son adresse&nbsp;IP, le nom du navigateur et le nombre de pages vues&nbsp;; les visiteurs humains sont compris, les deux ne se distinguant pas d’avance. Ces lignes s’effacent après 90&nbsp;jours, un an pour les adresses qui ignorent délibérément nos règles d’accès, et ne sont communiquées à personne. Ces dernières peuvent se voir refuser l’accès au site pendant quelques jours, et une adresse qui demande trop de pages en peu de temps, pendant quelques minutes&nbsp;; les personnes connectées ne le sont jamais.</p>
+        <p>Des robots d’indexation et d’aspiration visitent le site souvent, et peuvent peser lourd sur un hébergement modeste. Pour les gérer, chaque visite non identifiée est enregistrée avec son adresse&nbsp;IP, le nom du navigateur et le nombre de pages vues&nbsp;; les visiteurs humains sont compris, les deux ne se distinguant pas d’avance. Ces lignes s’effacent en général deux semaines après la dernière visite, 90&nbsp;jours pour les robots et les adresses très actives, un an pour celles qui ignorent délibérément nos règles d’accès, et ne sont communiquées à personne. Ces dernières peuvent se voir refuser l’accès au site pendant quelques jours, et une adresse qui demande trop de pages en peu de temps, pendant quelques minutes&nbsp;; les personnes connectées ne le sont jamais.</p>
 
         <h3>Ce que voient des serveurs extérieurs</h3>
 
@@ -97,7 +97,7 @@ include("../_header.inc.php");
             <dt>Messages reçus</dt>
             <dd>deux ans après le dernier échange</dd>
             <dt>Suivi des robots</dt>
-            <dd>90 jours, ou un an après un accès abusif</dd>
+            <dd>en général deux semaines, 90&nbsp;jours pour les robots et les adresses très actives, un an après un accès abusif</dd>
             <dt>Mesure d’audience</dt>
             <dd>cookie et données détaillées de visite&nbsp;: treize mois&nbsp;; au-delà, seules les statistiques agrégées subsistent</dd>
             <dt>Journaux techniques</dt>
