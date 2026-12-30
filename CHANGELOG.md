@@ -5,6 +5,7 @@
 ### Added
 - bots : addresses caught in the scraper trap can be refused for a few days, behind `HONEYPOT_BLOCKING_ENABLED` — see [UPGRADE.md](UPGRADE.md)
 - bots : an anonymous address that requests too many pages in a few minutes gets a 429 until it slows down, verified Google and Bing crawlers excepted, behind `RATE_LIMIT_ENABLED` — see [UPGRADE.md](UPGRADE.md)
+- bots : the dashboard lists the refused addresses
 - lieux, organisateurs : the editorial team records where each entity publishes its events, ranked, shown in the lists, with a list of sources to check #313 — see [UPGRADE.md](UPGRADE.md)
 
 ### Changed

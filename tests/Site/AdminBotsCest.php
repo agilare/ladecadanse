@@ -11,7 +11,7 @@ use Codeception\Util\HttpCode;
  */
 class AdminBotsCest
 {
-    private const VIEWS = ['scrapers', 'suspects', 'rafales', 'sondeurs', 'cumuls', 'officiels'];
+    private const VIEWS = ['scrapers', 'suspects', 'rafales', 'sondeurs', 'cumuls', 'refus', 'officiels'];
 
     /** vues filtrées par un seuil ; les autres n'en ont pas */
     private const THRESHOLD_VIEWS = ['suspects', 'rafales', 'sondeurs', 'cumuls'];

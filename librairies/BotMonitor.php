@@ -491,6 +491,16 @@ class BotMonitor
     }
 
     /**
+     * Seuil de débit en vigueur : RATE_LIMIT_PAGES (app/env.php) s'il est valable, sinon RATE_LIMIT.
+     */
+    public static function configuredRateLimit(): int
+    {
+        $configured = defined('RATE_LIMIT_PAGES') ? (int) RATE_LIMIT_PAGES : 0;
+
+        return $configured > 0 ? $configured : self::RATE_LIMIT;
+    }
+
+    /**
      * L'IP a-t-elle épuisé son débit ? $windowHits compte les pages déjà servies dans la
      * fenêtre en cours (track() passe en fin de requête, et jamais sur un refus) : la page
      * demandée serait la suivante. Un refus n'écrit rien, si bien que le compte reste au seuil

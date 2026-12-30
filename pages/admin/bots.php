@@ -21,6 +21,7 @@ $views = [
     'rafales' => "Rafales",
     'sondeurs' => "Sondeurs",
     'cumuls' => "Cumuls",
+    'refus' => "Refus",
     'officiels' => "Statistiques des bots"
 ];
 $view = isset($_GET['view']) && isset($views[$_GET['view']]) ? $_GET['view'] : 'scrapers';
@@ -103,6 +104,13 @@ $help = [
         <p><strong>Par User-Agent</strong> : les adresses qui partagent une même signature sont réunies, et chaque comportement indique combien d'entre elles le portent. Une campagne répartie sur plusieurs adresses apparaît d'un bloc. Un User-Agent de navigateur courant réunit aussi de vrais visiteurs : c'est le nombre d'adresses porteuses, pas le total des pages, qui le distingue.</p>
         <p><strong>Périodes</strong> : la table ne garde par adresse que la première et la dernière visite, et la date du pic. Deux comportements d'une même ligne se sont produits entre ces deux dates, pas forcément au même moment.</p>"
     ],
+    'refus' => [
+        "Adresses anonymes que le site refuse : passées par le piège (403), ou trop rapides (429).",
+        "<p><strong>Piège</strong> : refus de toutes les pages pendant " . BotMonitor::BLOCK_DAYS . " jours après le dernier passage.</p>
+        <p><strong>Débit</strong> : refus au-delà de " . BotMonitor::configuredRateLimit() . " pages en $window minutes, jusqu'à la fin de la fenêtre. La liste montre les adresses vues ces " . BotMonitor::BLOCK_DAYS . " derniers jours qui sont arrivées un jour à ce seuil, celles refusées en ce moment d'abord. Une adresse arrivée juste au seuil n'a peut-être rien demandé de plus.</p>
+        <p><strong>Nombre de refus</strong> : absent d'ici, un refus n'écrit rien en base. Il se lit dans les journaux du serveur, statuts 403 et 429.</p>
+        <p><strong>À surveiller</strong> : un moteur de recherche dans le piège, <code>robots.txt</code> est peut-être mal réglé pour lui ; plusieurs navigateurs plausibles au seuil de débit, il est sans doute trop bas. Il se règle par <code>RATE_LIMIT_PAGES</code> dans <code>app/env.php</code>.</p>"
+    ],
     'officiels' => [
         "Les robots qui se déclarent dans leur User-Agent, regroupés par famille : moteurs de recherche, IA, outils SEO, scripts et autres.",
         "<p>La famille vient du User-Agent, qui s'usurpe : un « Googlebot » se vérifie par résolution inverse de son adresse.</p>
@@ -148,7 +156,7 @@ function botTh(string $label, string $id, string $help): string
 // textes des bulles communs à plusieurs tableaux
 $help_ua = "Signature envoyée par le client, coupée à 90 caractères : survoler la cellule pour la lire en entier. Elle se choisit librement, un robot peut copier celle d'un navigateur.";
 $help_kind = "Ce que l'adresse annonce (User-Agent) combiné à ce qu'elle a fait (piège, volume). Survoler le libellé pour sa définition ; la légende complète est sous « Comment lire ce tableau de bord ».";
-$help_hits = "Requêtes servies par PHP sur la période de conservation, pages d'erreur comprises. Un refus du serveur (403) n'en fait pas partie : sa page est servie sans PHP.";
+$help_hits = "Requêtes servies par PHP sur la période de conservation, pages d'erreur comprises. Les refus du piège, du débit et du serveur (403, 429) n'en font pas partie.";
 $help_peak = "Plus forte fenêtre de $window minutes de cette adresse sur la période.";
 
 // compteurs globaux (une seule requête agrégée)
@@ -309,6 +317,43 @@ elseif ($view == 'cumuls')
     $stmt->execute();
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
+elseif ($view == 'refus')
+{
+    $rate_limit = BotMonitor::configuredRateLimit();
+
+    // les deux refus de app/bootstrap.php, chacun avec son drapeau, sa condition et l'échéance
+    // du refus en cours ; un robot de moteur vérifié n'est jamais refusé pour son débit
+    $refusals = [
+        'trap' => [
+            'title' => "Piège (403)",
+            'flag' => 'HONEYPOT_BLOCKING_ENABLED',
+            'enabled' => defined('HONEYPOT_BLOCKING_ENABLED') && HONEYPOT_BLOCKING_ENABLED,
+            'empty' => "Aucune adresse passée par le piège ces " . BotMonitor::BLOCK_DAYS . " derniers jours.",
+            'where' => sprintf('honeypot_at > NOW() - INTERVAL %d DAY', BotMonitor::BLOCK_DAYS),
+            'until' => sprintf('honeypot_at + INTERVAL %d DAY', BotMonitor::BLOCK_DAYS),
+        ],
+        'rate' => [
+            'title' => "Débit (429)",
+            'flag' => 'RATE_LIMIT_ENABLED',
+            'enabled' => defined('RATE_LIMIT_ENABLED') && RATE_LIMIT_ENABLED,
+            'empty' => "Aucune adresse arrivée à $rate_limit pages en $window minutes parmi celles vues ces " . BotMonitor::BLOCK_DAYS . " derniers jours.",
+            'where' => sprintf('peak_hits >= %d AND last_seen > NOW() - INTERVAL %d DAY AND COALESCE(crawler_verified, 0) = 0', $rate_limit, BotMonitor::BLOCK_DAYS),
+            'until' => sprintf('IF(window_hits >= %1$d AND window_start > NOW() - INTERVAL %2$d MINUTE, window_start + INTERVAL %2$d MINUTE, NULL)', $rate_limit, $window),
+        ],
+    ];
+
+    foreach ($refusals as $key => $refusal)
+    {
+        $refusals[$key]['count'] = (int) $connectorPdo->query("SELECT COUNT(*) FROM bot_monitor WHERE " . $refusal['where'])->fetchColumn();
+        $refusals[$key]['rows'] = $connectorPdo->query(
+            "SELECT ip, user_agent, honeypot_at, peak_start, last_seen, crawler_verified, $kind_columns, " . $refusal['until'] . " AS refused_until
+            FROM bot_monitor
+            WHERE " . $refusal['where'] . "
+            ORDER BY refused_until DESC, last_seen DESC
+            LIMIT 100"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+}
 else // officiels
 {
     // agrégat par famille normalisée (couvert par idx_family), tient sur une page
@@ -361,7 +406,7 @@ require_once '../_header.inc.php';
                     <?php endforeach; ?>
                 </dl>
                 <p>Les pages vues comptent les requêtes servies par PHP, pages d'erreur comprises ; les images, les feuilles de style
-                    et les refus du serveur (403, servis sans PHP) ne comptent pas. Une adresse sans visite est purgée après <?= BotMonitor::RETENTION_DAYS_ORDINARY ?> jours si elle n'a rien fait de notable (<?= BotMonitor::ORDINARY_MAX_HITS ?> pages au plus, moins de <?= BotMonitor::ERROR_THRESHOLD ?> erreurs, ni robot déclaré ni piège), <?= BotMonitor::RETENTION_DAYS ?> sinon,
+                    et les refus du piège, du débit et du serveur (403, 429) ne comptent pas. Une adresse sans visite est purgée après <?= BotMonitor::RETENTION_DAYS_ORDINARY ?> jours si elle n'a rien fait de notable (<?= BotMonitor::ORDINARY_MAX_HITS ?> pages au plus, moins de <?= BotMonitor::ERROR_THRESHOLD ?> erreurs, ni robot déclaré ni piège), <?= BotMonitor::RETENTION_DAYS ?> sinon,
                     <?= BotMonitor::RETENTION_DAYS_HONEYPOT ?> pour une adresse piégée.</p>
             </div>
         </details>
@@ -431,7 +476,63 @@ require_once '../_header.inc.php';
 
         <?php endif; ?>
 
-        <?php if (empty($rows)) : ?>
+        <?php if ($view == 'refus') : ?>
+
+            <?php foreach ($refusals as $key => $refusal) : ?>
+
+                <h2 class="bots-titre"><?= sanitizeForHtml($refusal['title']) ?> : <?= $refusal['count'] ?></h2>
+
+                <?php if (!$refusal['enabled']) : ?>
+                    <p>Ce refus est désactivé (<code><?= $refusal['flag'] ?></code>) : ces adresses sont servies.</p>
+                <?php endif; ?>
+
+                <?php if (empty($refusal['rows'])) : ?>
+                    <p><?= sanitizeForHtml($refusal['empty']) ?></p>
+                <?php else : ?>
+                    <?php if ($refusal['count'] > count($refusal['rows'])) : ?>
+                        <p>Les <?= count($refusal['rows']) ?> premières sont affichées.</p>
+                    <?php endif; ?>
+                    <div class="bots-table-wrapper">
+                    <table class="bots-now" id="refus-<?= $key ?>">
+                        <tr>
+                            <th>IP</th>
+                            <?= botTh("User-Agent", $key . '-ua', $help_ua) ?>
+                            <?= botTh("Type", $key . '-kind', $help_kind) ?>
+                            <?php if ($key == 'trap') : ?>
+                                <?= botTh("Piégée le", 'trap-date', "Dernier passage par le lien piège.") ?>
+                            <?php else : ?>
+                                <?= botTh("Vérifiée", 'rate-verified', "« Non » : l'adresse s'annonce comme Google ou Bing sans leur appartenir. Vide : la question ne s'est pas posée. Les vrais robots de ces moteurs ne sont pas refusés, ni listés ici.") ?>
+                                <?= botTh("Pic ($window min)", 'rate-peak', "Plus forte fenêtre de l'adresse. Un refus arrête le compte : un pic nettement au-dessus du seuil date d'avant l'activation, ou d'un seuil plus haut.") ?>
+                                <?= botTh("Date du pic", 'rate-peak-date', "Début de cette fenêtre, la première à ce niveau : une adresse qui revient buter sur le même seuil garde la même date.") ?>
+                            <?php endif; ?>
+                            <?= botTh("Refusée jusqu'au", $key . '-until', $key == 'trap' ? "Fin du refus, " . BotMonitor::BLOCK_DAYS . " jours après le passage par le piège." : "Fin de la fenêtre en cours. Vide : l'adresse n'est pas refusée en ce moment.") ?>
+                            <?= botTh("Pages vues", $key . '-hits', $help_hits) ?>
+                            <?= botTh("Dernière visite", $key . '-last', "Dernière page servie : les demandes refusées depuis ne la font pas avancer.") ?>
+                        </tr>
+                        <?php foreach ($refusal['rows'] as $r) : ?>
+                            <tr>
+                                <td class="bots-ip"><?= sanitizeForHtml($r['ip']) ?></td>
+                                <td class="bots-ua" title="<?= sanitizeForHtml((string) $r['user_agent']) ?>"><?= sanitizeForHtml(mb_substr((string) $r['user_agent'], 0, 90)) ?></td>
+                                <?= botKindCell($r, $suspect_default) ?>
+                                <?php if ($key == 'trap') : ?>
+                                    <td><?= DateHelper::isoToApp($r['honeypot_at']) ?></td>
+                                <?php else : ?>
+                                    <td><?= $r['crawler_verified'] === null ? '' : 'Non' ?></td>
+                                    <td><?= (int) $r['peak_hits'] ?></td>
+                                    <td><?= $r['peak_start'] === null ? '' : DateHelper::isoToApp($r['peak_start']) ?></td>
+                                <?php endif; ?>
+                                <td><?= $r['refused_until'] === null || !$refusal['enabled'] ? '' : DateHelper::isoToApp($r['refused_until']) ?></td>
+                                <td><?= (int) $r['hit_count'] ?></td>
+                                <td><?= DateHelper::isoToApp($r['last_seen']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </table>
+                    </div>
+                <?php endif; ?>
+
+            <?php endforeach; ?>
+
+        <?php elseif (empty($rows)) : ?>
 
             <p>Aucun résultat pour cette vue.</p>
 

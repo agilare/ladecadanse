@@ -137,7 +137,7 @@
     font-size: 1.1em;
 }
 
-/* second tableau de la vue « rafales » : même allure que table#ajouts (admin/tables.css),
+/* second tableau de la vue « rafales » et tableaux de la vue « refus » : même allure que table#ajouts (admin/tables.css),
    qui ne peut pas servir deux fois sur une page */
 table.bots-now {
     border-collapse: collapse;

@@ -184,7 +184,7 @@ if (($refusalTrapped || $refusalRate) && empty($_SESSION['logged'])) {
     [$verdict, $retryAfter] = (new \Ladecadanse\BotMonitor($connectorPdo->getPDO(), $logger))->verdict(
         $refusalTrapped,
         $refusalRate,
-        defined('RATE_LIMIT_PAGES') ? (int) RATE_LIMIT_PAGES : \Ladecadanse\BotMonitor::RATE_LIMIT
+        \Ladecadanse\BotMonitor::configuredRateLimit()
     );
     if ($verdict !== \Ladecadanse\BotMonitor::VERDICT_SERVE) {
         if ($verdict === \Ladecadanse\BotMonitor::VERDICT_THROTTLED) {
