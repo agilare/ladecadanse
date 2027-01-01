@@ -1,0 +1,106 @@
+#contenu .links
+{
+    list-style:none;
+    margin:0;
+    padding:0;
+}
+
+.links li
+{
+    margin:0 0 0.8em 0;
+}
+
+.links a
+{
+    display:flex;
+    align-items:center;
+    gap:1em;
+    padding:0.8em;
+    border:1px solid #ddd;
+    border-radius:4px;
+}
+
+.links a:hover, .links a:focus-visible
+{
+    border-color:#5C7378;
+}
+
+.links a:hover .links-name
+{
+    text-decoration:underline;
+}
+
+.links-logo
+{
+    display:flex;
+    flex:0 0 110px;
+    align-items:center;
+    justify-content:center;
+    height:60px;
+}
+
+.links-logo img
+{
+    max-width:100%;
+    max-height:100%;
+}
+
+.links-logo-dark
+{
+    box-sizing:border-box;
+    padding:4px;
+    border-radius:4px;
+    background:#5C7378;
+}
+
+.links-logo .fa
+{
+    font-size:2.4em;
+    color:#ccc;
+}
+
+/* sans min-width, un nom long sans espace élargirait la carte au-delà de l'écran */
+.links-text
+{
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+.links-name
+{
+    display:block;
+    font-size:1.1em;
+    font-weight:bold;
+}
+
+.links-description
+{
+    display:block;
+    color:#5E5E5F;
+}
+
+@media (max-width:480px)
+{
+    .links a
+    {
+        gap:0.8em;
+        padding:0.6em;
+    }
+
+    .links-logo
+    {
+        flex-basis:72px;
+    }
+}
+
+/* l'icône « lien externe » de global.css se cale sur le bord : on l'en écarte */
+#contenu .links a[rel~="external"]
+{
+    padding-right:2.2em;
+    background-position:right 0.8em center;
+}
+
+#contenu .links-credit
+{
+    font-size:0.85em;
+}
